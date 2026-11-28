@@ -1,93 +1,90 @@
 # KnowledgeBase - Administrator
 
-Aplikacja demonstracyjna systemu RAG (Retrieval-Augmented Generation) z trzema trybami wyszukiwania: TekstRAG, FaktRAG i GrafRAG.
+A demo application of a RAG (Retrieval-Augmented Generation) system with three search modes: TextRAG, FactRAG and GraphRAG.
 
-## Opis projektu
+## Project description
 
-System umożliwia zarządzanie wiedzą poprzez:
-- Zarządzanie artykułami (dokumentami źródłowymi)
-- Zarządzanie faktami i encjami (wiedzą ustrukturyzowaną)
-- Zarządzanie grafem wiedzy (relacjami między encjami)
-- Wyszukiwanie informacji z wykorzystaniem trzech polityk RAG
-- Analizę danych i metryk systemu
+The system supports knowledge management through:
 
-## Struktura projektu
+* Article management (source documents)
+* Fact and entity management (structured knowledge)
+* Knowledge graph management (relationships between entities)
+* Information retrieval using three RAG policies
+* Analysis of system data and metrics
+
+## Project structure
 
 ```
-├── backend/               # Kod backendu (FastAPI)
-│   ├── app/              # Główny kod aplikacji
-│   │   ├── api/         # Endpointy API
-│   │   ├── core/        # Konfiguracja i ustawienia
-│   │   ├── db/          # Modele bazy danych
-│   │   ├── rag/         # Implementacja RAG
-│   │   └── services/    # Usługi biznesowe
-│   ├── tests/           # Testy
-│   └── requirements.txt  # Zależności Pythona
-└── frontend/             # Kod frontendu (React)
-    ├── public/          # Statyczne pliki
-    ├── src/             # Kod źródłowy
-    │   ├── components/  # Komponenty React
-    │   ├── pages/       # Strony aplikacji
-    │   ├── services/    # Usługi API
-    │   └── utils/       # Narzędzia pomocnicze
-    └── package.json     # Zależności npm
+├── backend/               # Backend code (FastAPI)
+│   ├── app/              # Main application code
+│   │   ├── api/         # API endpoints
+│   │   ├── core/        # Configuration and settings
+│   │   ├── db/          # Database models
+│   │   ├── rag/         # RAG implementation
+│   │   └── services/    # Business services
+│   ├── tests/           # Tests
+│   └── requirements.txt  # Python dependencies
+└── frontend/             # Frontend code (React)
+    ├── public/          # Static files
+    ├── src/             # Source code
+    │   ├── components/  # React components
+    │   ├── pages/       # Application pages
+    │   ├── services/    # API services
+    │   └── utils/       # Helper utilities
+    └── package.json     # npm dependencies
 ```
 
-## Funkcjonalności
+## Features
 
-1. **Zarządzanie artykułami**
-   - Dodawanie, edycja i usuwanie dokumentów
-   - Indeksowanie dokumentów
-   - Przeglądanie fragmentów
+1. **Article management**
+   * Adding, editing and deleting documents
+   * Document indexing
+   * Browsing chunks
+2. **Fact and entity management**
+   * Creating and editing facts
+   * Managing entities and their aliases
+   * Linking facts to source documents
+3. **Knowledge graph**
+   * Knowledge graph visualization
+   * Creating and editing relationships between entities
+   * Path finding in the graph
+4. **Search (RAG)**
+   * TextRAG: retrieval based on text chunks
+   * FactRAG: retrieval based on facts
+   * GraphRAG: retrieval based on the knowledge graph
+   * AutoRAG: automatic policy selection (heuristics or an ML router)
+5. **Data analysis**
+   * Dashboard with key metrics
+   * Query history
+   * Answer quality metrics
 
-2. **Zarządzanie faktami i encjami**
-   - Tworzenie i edycja faktów
-   - Zarządzanie encjami i ich aliasami
-   - Łączenie faktów z dokumentami źródłowymi
+## Technologies
 
-3. **Graf wiedzy**
-   - Wizualizacja grafu wiedzy
-   - Tworzenie i edycja relacji między encjami
-   - Wyszukiwanie ścieżek w grafie
+* **Backend:** FastAPI (Python)
+* **Frontend:** React, TypeScript
+* **Databases:** PostgreSQL (relational), Qdrant (vector), Neo4j (graph)
+* **RAG:** LangChain, vector embeddings (sentence-transformers)
+* **UI:** Material-UI or a similar component library
 
-4. **Wyszukiwanie (RAG)**
-   - TekstRAG - wyszukiwanie oparte na fragmentach tekstu
-   - FaktRAG - wyszukiwanie oparte na faktach
-   - GrafRAG - wyszukiwanie oparte na grafie wiedzy
-   - AutoRAG - automatyczny wybór polityki (heurystyka lub router ML)
+## Running the local environment
 
-5. **Analiza danych**
-   - Dashboard z kluczowymi metrykami
-   - Historia zapytań
-   - Metryki jakości odpowiedzi
+1. Start the dependent services (PostgreSQL and Qdrant):
 
-## Technologie
-
-- **Backend**: FastAPI (Python)
-- **Frontend**: React, TypeScript
-- **Baza danych**: PostgreSQL (relacyjna), Qdrant (wektorowa), Neo4j (grafowa)
-- **RAG**: LangChain, embeddingi wektorowe (sentence-transformers)
-- **UI**: Material-UI lub podobna biblioteka komponentów
-
-## Uruchomienie środowiska lokalnego
-
-1. Uruchom usługi zależne (PostgreSQL oraz Qdrant):
-
-   ```bash
+   ```
    docker-compose up -d
    ```
 
-2. Ustaw zmienne środowiskowe (przykład w `.env`):
+2. Set the environment variables (example in `.env`):
 
-   ```env
+   ```
    DATABASE_URL=postgresql://postgres:postgres@localhost:5432/rag_system
    QDRANT_HOST=localhost
    QDRANT_PORT=6333
    ```
 
-3. Zainstaluj zależności backendu i uruchom API:
+3. Install the backend dependencies and start the API:
 
-   ```bash
+   ```
    cd backend
    python -m venv .venv
    source .venv/bin/activate
@@ -97,30 +94,30 @@ System umożliwia zarządzanie wiedzą poprzez:
 
 4. Frontend:
 
-   ```bash
+   ```
    cd frontend
    npm install
    npm start
    ```
 
-## Router ML dla wyboru polityki RAG
+## ML router for RAG policy selection
 
-Domyślnie auto-wybór polityki korzysta z heurystyk. Aby użyć modelu ML:
+By default, automatic policy selection uses heuristics. To use an ML model instead:
 
-1. Zbierz dane treningowe – tabela `search_queries` powinna zawierać zapytania i kolumnę `policy` z faktycznie użytymi politykami.
-2. Wytrenuj model:
+1. Collect training data: the `search_queries` table should contain the queries and a `policy` column with the policies that were actually used.
+2. Train the model:
 
-   ```bash
+   ```
    python backend/eval/train_policy_router.py --out backend/models/policy_router.joblib
    ```
 
-   (zamiast `poetry run` użyj własnego środowiska; parametr `--min-per-class` kontroluje minimalną liczbę przykładów na klasę.)
+   (Use your own environment instead of `poetry run`. The `--min-per-class` parameter sets the minimum number of examples per class.)
 
-3. Ustaw zmienne środowiskowe:
+3. Set the environment variables:
 
-   ```env
+   ```
    POLICY_ROUTER_MODE=ml
    POLICY_ROUTER_MODEL_PATH=backend/models/policy_router.joblib
    ```
 
-4. Restartuj backend. Jeśli model nie jest dostępny lub wystąpi błąd, system automatycznie przełączy się na heurystyki.
+4. Restart the backend. If the model isn't available or an error occurs, the system automatically falls back to heuristics.
