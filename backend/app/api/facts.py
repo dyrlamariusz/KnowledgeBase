@@ -21,7 +21,7 @@ async def get_facts(
     service: FactService = Depends(get_fact_service)
 ):
     """Pobierz listę faktów z opcjonalnym filtrowaniem"""
-    return service.get_facts(skip=skip, limit=limit)
+    return service.get_facts(skip=skip, limit=limit, article_id=article_id)
 
 @router.post("/facts", response_model=Fact)
 async def create_fact(

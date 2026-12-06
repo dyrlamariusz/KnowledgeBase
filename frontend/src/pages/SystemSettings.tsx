@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
@@ -73,7 +74,7 @@ const SystemSettings: React.FC = () => {
   const loadSettings = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/admin/system-settings');
+      const response = await fetch(`${API_URL}/admin/system-settings`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -106,7 +107,7 @@ const SystemSettings: React.FC = () => {
       setError(null);
       setSuccess(null);
 
-      const response = await fetch('/api/admin/system-settings', {
+      const response = await fetch(`${API_URL}/admin/system-settings`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
@@ -135,7 +136,7 @@ const SystemSettings: React.FC = () => {
       setError(null);
       setSuccess(null);
       
-      const response = await fetch('/api/admin/system-settings/reset', {
+      const response = await fetch(`${API_URL}/admin/system-settings/reset`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

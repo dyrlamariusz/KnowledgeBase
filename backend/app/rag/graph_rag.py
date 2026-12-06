@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import collections
+import re
 import time
 from typing import Any, Deque, Dict, List, Optional, Set, Tuple
 
@@ -40,76 +41,96 @@ class GraphRAG(RAGPolicy):
                     'metadata': {'source': 'error', 'query_time': time.time() - start_time}
                 }
 
+    # Words that carry no entity information in Polish questions.
+    _STOPWORDS = {
+        "jaki", "jaka", "jakie", "jest", "jak", "kto", "kim", "czym", "co", "kiedy", "gdzie", "dlaczego",
+        "między", "oraz", "który", "która", "które", "się", "był", "była", "było", "były", "jaką",
+        "związek", "powiązany", "powiązana", "powiązane", "the", "what", "who", "with", "and",
+    }
+
+    @classmethod
+    def _query_stems(cls, query: str) -> List[str]:
+        """Lower-case word stems from the query; a crude prefix stem copes with Polish inflection."""
+        stems: List[str] = []
+        for token in re.findall(r"\w+", query.lower()):
+            if len(token) < 4 or token in cls._STOPWORDS or token.isdigit():
+                continue
+            stem = token[:6] if len(token) > 6 else token[: max(4, len(token) - 1)]
+            if stem not in stems:
+                stems.append(stem)
+        return stems
+
     def _search_sql_graph(self, query: str, db: Session, max_paths: int, start_time: float) -> Dict[str, Any]:
-        """Wyszukiwanie w grafie SQL używając SQL Graph Service"""
+        """Graph retrieval over the entity/relation tables (the same graph is mirrored in JanusGraph)."""
         sql_graph_service = get_sql_graph_service(db)
         if not sql_graph_service:
             raise RuntimeError("SQL Graph Service not available")
-        
-        # Ekstraktuj encje z zapytania
-        query_tokens = {token.lower() for token in query.split() if len(token) > 2}
-        
-        entities = []
-        paths = []
-        
-        # Znajdź encje pasujące do zapytania
-        for token in query_tokens:
-            try:
-                # Wyszukaj encje zawierające token
-                matched_entities = sql_graph_service.find_vertices(name_pattern=token, limit=5)
-                
-                for entity in matched_entities:
-                    entities.append({
-                        'name': entity.get('name', token),
-                        'type': entity.get('entity_type', 'Unknown'),
-                        'id': entity.get('id', '')  # Usuwam str() - ID powinno być int
-                    })
-            except Exception as e:
-                print(f"Error searching entities for token {token}: {e}")
-                continue
-        
-        # Znajdź ścieżki między encjami
-        if len(entities) >= 2:
-            try:
-                for i in range(len(entities)):
-                    for j in range(i + 1, len(entities)):
-                        entity1_id = entities[i]['id']
-                        entity2_id = entities[j]['id']
-                        entity1_name = entities[i]['name']
-                        entity2_name = entities[j]['name']
-                        
-                        # Znajdź najkrótszą ścieżkę między encjami
-                        try:
-                            path_result = sql_graph_service.get_shortest_path(
-                                entity1_id, entity2_id, 
-                                max_depth=self.config.graph_max_depth
-                            )
-                            
-                            if path_result:
-                                paths.append({
-                                    'source': entity1_name,
-                                    'target': entity2_name,
-                                    'path': path_result,
-                                    'length': len(path_result)
-                                })
-                        except Exception as path_e:
-                            print(f"Error finding path between {entity1_name} and {entity2_name}: {path_e}")
-                            continue
-            except Exception as e:
-                print(f"Error finding paths: {e}")
-        
-        # Buduj kontekst
+
+        # 1) Match query words to entities
+        entities: List[Dict[str, Any]] = []
+        seen_ids: Set[int] = set()
+        for stem in self._query_stems(query):
+            for entity in sql_graph_service.find_vertices(name_pattern=stem, limit=5):
+                entity_id = int(entity["id"])
+                if entity_id in seen_ids:
+                    continue
+                seen_ids.add(entity_id)
+                entities.append({"name": entity.get("name", stem), "type": entity.get("entity_type", "Unknown"), "id": entity_id})
+        entities = entities[:8]
+
+        names: Dict[int, str] = {e["id"]: e["name"] for e in entities}
+
+        def name_of(entity_id: int) -> str:
+            if entity_id not in names:
+                row = db.query(EntityModel).filter(EntityModel.id == entity_id).first()
+                names[entity_id] = row.name if row else str(entity_id)
+            return names[entity_id]
+
+        def as_path(edges: List[Dict[str, Any]]) -> Dict[str, Any]:
+            node_ids = [edges[0]["source"]] + [edge["target"] for edge in edges]
+            return {
+                "nodes": [{"id": node_id, "name": name_of(node_id)} for node_id in node_ids],
+                "relations": [
+                    {"source": name_of(e["source"]), "type": e["relation_type"], "target": name_of(e["target"])}
+                    for e in edges
+                ],
+                "length": len(edges),
+            }
+
+        paths: List[Dict[str, Any]] = []
+        seen_paths: Set[str] = set()
+
+        def add_path(edges: List[Dict[str, Any]]) -> None:
+            key = "|".join(f"{e['source']}-{e['relation_type']}-{e['target']}" for e in edges)
+            if edges and key not in seen_paths and len(paths) < max_paths:
+                seen_paths.add(key)
+                paths.append(as_path(edges))
+
+        # 2) Shortest paths between every pair of matched entities
+        for i in range(len(entities)):
+            for j in range(i + 1, len(entities)):
+                try:
+                    add_path(sql_graph_service.get_shortest_path(
+                        entities[i]["id"], entities[j]["id"], max_depth=self.config.graph_max_depth
+                    ))
+                except Exception as exc:  # a single failed pair should not break the search
+                    print(f"Error finding path between {entities[i]['name']} and {entities[j]['name']}: {exc}")
+
+        # 3) Direct relations of each matched entity (1-hop neighbourhood)
+        for entity in entities:
+            for edge in sql_graph_service.get_entity_neighbors(entity["id"]).get("edges", []):
+                add_path([{"source": edge["source"], "target": edge["target"], "relation_type": edge["label"]}])
+
         context_parts = []
         if entities:
-            context_parts.append(f"Znalezione encje: {', '.join([e['name'] for e in entities[:5]])}")
+            context_parts.append(f"Znalezione encje: {', '.join(e['name'] for e in entities[:5])}")
         if paths:
             context_parts.append(f"Znalezione ścieżki: {len(paths)}")
-
         context = " | ".join(context_parts) if context_parts else "Brak wyników w grafie"
 
         elapsed = time.time() - start_time
 
-        # Prosta centralność stopniowa i PageRank na podgrafie
+        # Simple degree centrality and PageRank over the whole graph
         adjacency = self._build_adjacency_from_sql(db)
         deg_c, pr = self._centrality_and_pagerank(adjacency)
         avg_deg = sum(deg_c.values()) / len(deg_c) if deg_c else 0.0
@@ -117,6 +138,7 @@ class GraphRAG(RAGPolicy):
 
         return {
             'entities': entities,
+            'matched_entities': entities,
             'paths': paths,
             'context': context,
             'metadata': {
@@ -333,27 +355,28 @@ class GraphRAG(RAGPolicy):
         try:
             llm_service = get_llm_service()
             if llm_service.is_enabled:
-                prompt = f"""
-                Na podstawie poniższego kontekstu z grafu wiedzy, odpowiedz na pytanie: {query}
-
-                Kontekst grafowy:
-                {graph_context}
-
-                Odpowiedz w sposób zwięzły i merytoryczny, odwołując się do konkretnych relacji z grafu.
-                """
-                
-                llm_response = llm_service.generate(
-                    prompt=prompt,
-                    temperature=self.config.temperature,
-                    max_tokens=min(self.config.max_tokens, 800)
+                system = (
+                    "Odpowiadasz wyłącznie na podstawie podanych relacji z grafu wiedzy. "
+                    "Nie dodawaj informacji spoza kontekstu. Odpowiedz po polsku."
                 )
-                
+                prompt = (
+                    f"Pytanie: {query}\n\nKontekst z grafu wiedzy:\n{graph_context}\n\n"
+                    "Odpowiedz zwięźle, odwołując się do konkretnych relacji."
+                )
+                result = llm_service.generate(
+                    prompt=prompt,
+                    system=system,
+                    temperature=self.config.temperature,
+                    max_tokens=min(self.config.max_tokens, 800),
+                )
+                tokens = result.usage.get("total_tokens") if isinstance(result.usage, dict) else None
+
                 elapsed = time.perf_counter() - start_time
                 return {
-                    'response': llm_response.get('content', 'Brak odpowiedzi'),
+                    'response': result.text or 'Brak odpowiedzi',
                     'elapsed_time': round(elapsed, 4),
-                    'tokens_used': llm_response.get('tokens_used', 0),
-                    'model': llm_response.get('model', 'unknown'),
+                    'tokens_used': tokens if isinstance(tokens, int) else 0,
+                    'model': result.model,
                     'temperature': self.config.temperature,
                     'confidence': 0.8,
                     'sources': self._extract_sources(context),

@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import authService, { type CreateUserRequest, type UpdateUserRequest, type User } from '../services/authService';
 import {
@@ -179,9 +180,9 @@ const AdminPanel: React.FC = () => {
       }
 
       const [analyticsResponse, systemResponse, usersResponse] = await Promise.all([
-        fetch('http://localhost:8000/api/analytics/dashboard'),
-        fetch('http://localhost:8000/api/admin/system-stats', { headers }),
-        fetch('http://localhost:8000/api/admin/users-stats', { headers })
+        fetch(`${API_URL}/analytics/dashboard`),
+        fetch(`${API_URL}/admin/system-stats`, { headers }),
+        fetch(`${API_URL}/admin/users-stats`, { headers })
       ]);
 
       const analyticsData = analyticsResponse.ok ? await analyticsResponse.json() : {};

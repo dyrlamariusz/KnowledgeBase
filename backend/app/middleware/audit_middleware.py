@@ -120,7 +120,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
                 )
             elif resource_type:
                 audit_service.log_resource_access(
-                    user_id=user_id or 0,  # 0 dla anonimowych użytkowników
+                    user_id=user_id,  # None for anonymous requests (column is nullable)
                     action=action,
                     resource_type=resource_type,
                     resource_id=resource_id or 0,

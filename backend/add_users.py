@@ -120,6 +120,7 @@ def create_sample_users():
             db.refresh(db_user)
             
             created_users.append(db_user)
+            db.expunge(db_user)  # keep attributes readable after the session is closed
             print(f"✅ Utworzono użytkownika: {user_data['username']} ({user_data['full_name']}) - {user_data['role'].value}")
             
         except Exception as e:

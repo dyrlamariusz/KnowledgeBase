@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import {
   Box,
@@ -119,9 +120,10 @@ const Benchmarks: React.FC = () => {
 
   const loadDatasets = async () => {
     try {
-      const response = await fetch('/api/benchmarks/datasets');
+      const response = await fetch(`${API_URL}/benchmarks/datasets`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      setDatasets(data);
+      setDatasets(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Błąd podczas ładowania datasetów:', error);
     }
@@ -131,8 +133,8 @@ const Benchmarks: React.FC = () => {
     setLoading(true);
     try {
       const endpoint = selectedBenchmark === 'ragbench' 
-        ? `/api/benchmarks/datasets/ragbench/load`
-        : `/api/benchmarks/datasets/financebench/load`;
+        ? `${API_URL}/benchmarks/datasets/ragbench/load`
+        : `${API_URL}/benchmarks/datasets/financebench/load`;
       
       const body = selectedBenchmark === 'ragbench'
         ? { domain: selectedDomain, dataset_path: datasetPath }
@@ -158,7 +160,7 @@ const Benchmarks: React.FC = () => {
   const handleEvaluatePolicy = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/benchmarks/evaluate', {
+      const response = await fetch(`${API_URL}/benchmarks/evaluate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -185,7 +187,7 @@ const Benchmarks: React.FC = () => {
   const handleComparePolicies = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/benchmarks/compare', {
+      const response = await fetch(`${API_URL}/benchmarks/compare`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

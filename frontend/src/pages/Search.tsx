@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -119,7 +120,7 @@ const SearchPage: React.FC = () => {
   useEffect(() => {
     const fetchDefaults = async () => {
       try {
-        const response = await fetch('http://localhost:8000/api/search/settings/defaults');
+        const response = await fetch(`${API_URL}/search/settings/defaults`);
         if (!response.ok) {
           throw new Error('Nie udało się pobrać ustawień domyślnych');
         }
@@ -177,7 +178,7 @@ const SearchPage: React.FC = () => {
 
       if (autoSelectPolicy) {
         // Użyj automatycznego wyboru polityki
-        response = await fetch('http://localhost:8000/api/search/auto', {
+        response = await fetch(`${API_URL}/search/auto`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -190,7 +191,7 @@ const SearchPage: React.FC = () => {
         });
       } else {
         // Użyj wybranej polityki
-        response = await fetch('http://localhost:8000/api/search/', {
+        response = await fetch(`${API_URL}/search/`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

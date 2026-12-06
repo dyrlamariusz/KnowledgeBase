@@ -186,11 +186,11 @@ class EmbeddingService:
         if not self.is_enabled or not self._client or qmodels is None:
             raise RuntimeError("EmbeddingService jest wyłączony")
         vector = self.embed_texts([text])[0]
-        search_result = self._client.search(
+        search_result = self._client.query_points(
             collection_name=COLLECTION_NAME,
-            query_vector=vector,
+            query=vector,
             limit=limit,
-        )
+        ).points
         hits: List[dict] = []
         for point in search_result:
             point_id = point.id

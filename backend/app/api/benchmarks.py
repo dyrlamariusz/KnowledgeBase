@@ -15,14 +15,16 @@ from app.services.benchmark_service import BenchmarkService
 from app.services.search_service import SearchService
 from app.services.analytics_service import AnalyticsService
 from app.core.dependencies import get_current_user
+from app.db.database import get_db
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/benchmarks", tags=["benchmarks"])
 
 
 # Dependency injection
-def get_benchmark_service() -> BenchmarkService:
-    search_service = SearchService()
-    analytics_service = AnalyticsService()
+def get_benchmark_service(db: Session = Depends(get_db)) -> BenchmarkService:
+    search_service = SearchService(db)
+    analytics_service = AnalyticsService(db)
     return BenchmarkService(search_service, analytics_service)
 
 

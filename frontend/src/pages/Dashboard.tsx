@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import {
   Box,
@@ -135,7 +136,7 @@ const PanelAdministratora: React.FC = () => {
     const fetchStats = async () => {
       try {
         // Pobierz podstawowe dane analytics
-        const analyticsResponse = await fetch('http://localhost:8000/api/analytics/dashboard');
+        const analyticsResponse = await fetch(`${API_URL}/analytics/dashboard`);
         if (!analyticsResponse.ok) {
           throw new Error('Failed to fetch analytics data');
         }
@@ -148,15 +149,15 @@ const PanelAdministratora: React.FC = () => {
           headers['Authorization'] = `Bearer ${token}`;
         }
         
-        const systemResponse = await fetch('http://localhost:8000/api/admin/system-stats', { headers });
+        const systemResponse = await fetch(`${API_URL}/admin/system-stats`, { headers });
         const systemData = systemResponse.ok ? await systemResponse.json() : {};
         
         // Pobierz statystyki użytkowników
-        const usersResponse = await fetch('http://localhost:8000/api/admin/users-stats', { headers });
+        const usersResponse = await fetch(`${API_URL}/admin/users-stats`, { headers });
         const usersData = usersResponse.ok ? await usersResponse.json() : {};
         
         // Pobierz statystyki bazy danych
-        const dbResponse = await fetch('http://localhost:8000/api/admin/database-stats', { headers });
+        const dbResponse = await fetch(`${API_URL}/admin/database-stats`, { headers });
         const dbData = dbResponse.ok ? await dbResponse.json() : {};
         
         // Połącz wszystkie dane
@@ -189,7 +190,7 @@ const PanelAdministratora: React.FC = () => {
 
   const fetchMaintenanceStatus = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/admin/maintenance-status');
+      const response = await fetch(`${API_URL}/admin/maintenance-status`);
       if (response.ok) {
         const data = await response.json();
         setMaintenanceMode(data.maintenance_mode || false);
@@ -201,7 +202,7 @@ const PanelAdministratora: React.FC = () => {
 
   const fetchLastBackup = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/admin/last-backup');
+      const response = await fetch(`${API_URL}/admin/last-backup`);
       if (response.ok) {
         const data = await response.json();
         setLastBackup(data.last_backup || null);
@@ -213,7 +214,7 @@ const PanelAdministratora: React.FC = () => {
 
   const handleMaintenanceToggle = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/admin/maintenance-mode', {
+      const response = await fetch(`${API_URL}/admin/maintenance-mode`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -235,7 +236,7 @@ const PanelAdministratora: React.FC = () => {
   const handleCreateBackup = async () => {
     setBackupLoading(true);
     try {
-      const response = await fetch('http://localhost:8000/api/admin/create-backup', {
+      const response = await fetch(`${API_URL}/admin/create-backup`, {
         method: 'POST',
       });
       

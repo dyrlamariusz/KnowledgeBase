@@ -39,7 +39,7 @@ app.include_router(graph.router, prefix="/api/graph", tags=["graph"])
 app.include_router(search.router, prefix="/api/search", tags=["search"])
 app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"])
 app.include_router(admin.router, prefix="/api", tags=["admin"])
-app.include_router(benchmarks.router, prefix="/api/benchmarks", tags=["benchmarks"])
+app.include_router(benchmarks.router)  # router already declares prefix /api/benchmarks
 
 # Dodanie routera uprawnień do zasobów
 from app.api import resource_permissions

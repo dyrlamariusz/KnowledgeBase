@@ -21,7 +21,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from sqlalchemy.orm import Session
 
 from app.db.database import SessionLocal
-from app.db.database_models import Fragment as FragmentModel, Article as ArticleModel
+from app.db.database_models import Fragment as FragmentModel, Article as ArticleModel, Fact as FactModel
 from app.services.embedding_service import get_embedding_service
 from app.services.fact_service import FactService
 from app.services.janusgraph_service import janusgraph_service
@@ -31,7 +31,7 @@ def wait_for_janusgraph(timeout_sec: int = 120) -> None:
     start = time.time()
     while time.time() - start < timeout_sec:
         try:
-            if janusgraph_service.is_connected():
+            if janusgraph_service.is_connected() or janusgraph_service.connect():
                 print("JanusGraph: connected ✔")
                 return
         except Exception:
@@ -81,6 +81,13 @@ def index_fragments_in_qdrant() -> None:
             print("No eligible fragments to index.")
             return
         svc.upsert_fragments(payloads)
+        indexed_ids = {p["id"] for p in payloads}
+        for fr in fragments:
+            if fr.id in indexed_ids:
+                fr.indexed = True
+        for article in db.query(ArticleModel).all():
+            article.indexed = any(fr.indexed for fr in fragments if fr.article_id == article.id)
+        db.commit()
         print(f"Indexed {len(payloads)} fragments in Qdrant ✔")
     finally:
         db.close()
@@ -89,6 +96,10 @@ def index_fragments_in_qdrant() -> None:
 def extract_facts_and_update_graph() -> None:
     db: Session = SessionLocal()
     try:
+        existing = db.query(FactModel).count()
+        if existing:
+            print(f"Facts already present: {existing} (skip extraction)")
+            return
         fragments: List[FragmentModel] = db.query(FragmentModel).all()
         if not fragments:
             print("No fragments found – skipping fact extraction.")

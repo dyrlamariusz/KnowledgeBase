@@ -13,7 +13,9 @@ RUN apt-get update && apt-get install -y \
 COPY requirements.txt .
 
 # Instalacja zależności Pythona
-RUN pip install --no-cache-dir -r requirements.txt
+# CPU-only PyTorch first (the default PyPI wheel bundles several GB of CUDA libraries)
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple \
+ && pip install --no-cache-dir -r requirements.txt
 
 # (Opcjonalnie) instalacja modelu spaCy dla PL wymagane przez FactExtractor
 # Jeśli pobranie się nie powiedzie (np. brak sieci), pozostanie heurystyczny fallback

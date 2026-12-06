@@ -22,7 +22,7 @@ class FactService:
         """
         self.db = db
     
-    def get_facts(self, skip: int = 0, limit: int = 100) -> List[FactModel]:
+    def get_facts(self, skip: int = 0, limit: int = 100, article_id: Optional[int] = None) -> List[FactModel]:
         """Pobierz listę faktów
         
         Args:
@@ -32,7 +32,10 @@ class FactService:
         Returns:
             Lista faktów
         """
-        facts = self.db.query(FactModel).join(FragmentModel).join(FragmentModel.article).offset(skip).limit(limit).all()
+        query = self.db.query(FactModel).join(FragmentModel).join(FragmentModel.article)
+        if article_id is not None:
+            query = query.filter(FragmentModel.article_id == article_id)
+        facts = query.offset(skip).limit(limit).all()
         
         # Dodaj tytuł artykułu i pozycję fragmentu do każdego faktu
         for fact in facts:

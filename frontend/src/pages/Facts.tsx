@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import {
   Box,
@@ -94,11 +95,11 @@ const Facts: React.FC = () => {
         setLoading(true);
         
         // Pobieranie faktów z API
-        const factsResponse = await fetch('http://localhost:8000/api/facts/facts?limit=50');
+        const factsResponse = await fetch(`${API_URL}/facts/facts?limit=50`);
         const factsData = await factsResponse.json();
         
         // Pobieranie encji z API
-        const entitiesResponse = await fetch('http://localhost:8000/api/facts/entities?limit=50');
+        const entitiesResponse = await fetch(`${API_URL}/facts/entities?limit=50`);
         const entitiesData = await entitiesResponse.json();
         
         // Mapowanie danych z API na format komponentu

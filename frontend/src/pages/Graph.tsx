@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -179,15 +180,15 @@ const Graph: React.FC = () => {
         setLoading(true);
         
         // Pobierz dane wizualizacji grafu
-        const visualizationResponse = await fetch('http://localhost:8000/api/graph/visualization');
+        const visualizationResponse = await fetch(`${API_URL}/graph/visualization`);
         const visualizationData = await visualizationResponse.json();
         
         // Pobierz encje
-        const entitiesResponse = await fetch('http://localhost:8000/api/facts/entities');
+        const entitiesResponse = await fetch(`${API_URL}/facts/entities`);
         const entitiesData = await entitiesResponse.json();
         
         // Pobierz relacje
-        const relationsResponse = await fetch('http://localhost:8000/api/graph/relations');
+        const relationsResponse = await fetch(`${API_URL}/graph/relations`);
         const relationsData = await relationsResponse.json();
         
         // Przekształć dane do formatu wymaganego przez ForceGraph2D
@@ -311,7 +312,7 @@ const Graph: React.FC = () => {
     try {
       const relId = typeof link.id === 'object' ? link.id?.toString?.() : link.id;
       if (!relId) return;
-      const resp = await fetch(`http://localhost:8000/api/graph/relations/${relId}/evidence`);
+      const resp = await fetch(`${API_URL}/graph/relations/${relId}/evidence`);
       if (!resp.ok) return;
       const data = await resp.json();
       setEvidenceItems((data.evidence || []).map((e: any) => ({
@@ -329,7 +330,7 @@ const Graph: React.FC = () => {
   const handleOpenEvidenceFragment = async (fragmentId: number | null) => {
     if (!fragmentId) return;
     try {
-      const resp = await fetch(`http://localhost:8000/api/articles/fragments/${fragmentId}`);
+      const resp = await fetch(`${API_URL}/articles/fragments/${fragmentId}`);
       if (!resp.ok) return;
       const data = await resp.json();
       const articleId = data.article_id;
@@ -404,7 +405,7 @@ const Graph: React.FC = () => {
         
         // Pobierz ścieżki z API
         const response = await fetch(
-          `http://localhost:8000/api/graph/paths?source_id=${sourceEntityObj.id}&target_id=${targetEntityObj.id}&max_depth=3`
+          `${API_URL}/graph/paths?source_id=${sourceEntityObj.id}&target_id=${targetEntityObj.id}&max_depth=3`
         );
         
         if (response.ok) {
@@ -490,11 +491,11 @@ const Graph: React.FC = () => {
     setSuccess(null);
 
     try {
-      const response = await fetch('/api/admin/graph/rebuild', {
+      const response = await fetch(`${API_URL}/admin/graph/rebuild`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
         },
       });
 
@@ -509,15 +510,15 @@ const Graph: React.FC = () => {
       const fetchGraphData = async () => {
         try {
           // Pobierz dane wizualizacji grafu
-          const visualizationResponse = await fetch('http://localhost:8000/api/graph/visualization');
+          const visualizationResponse = await fetch(`${API_URL}/graph/visualization`);
           const visualizationData = await visualizationResponse.json();
           
           // Pobierz encje
-          const entitiesResponse = await fetch('http://localhost:8000/api/facts/entities');
+          const entitiesResponse = await fetch(`${API_URL}/facts/entities`);
           const entitiesData = await entitiesResponse.json();
           
           // Pobierz relacje
-          const relationsResponse = await fetch('http://localhost:8000/api/graph/relations');
+          const relationsResponse = await fetch(`${API_URL}/graph/relations`);
           const relationsData = await relationsResponse.json();
           
           // Przekształć dane do formatu wymaganego przez ForceGraph2D
@@ -783,7 +784,7 @@ const Graph: React.FC = () => {
               <Box mt={1}>
                 <Button size="small" variant="outlined" onClick={async () => {
                   try {
-                    const resp = await fetch('http://localhost:8000/api/graph/consistency/report');
+                    const resp = await fetch(`${API_URL}/graph/consistency/report`);
                     const data = await resp.json();
                     setConsistencyReport(data);
                     setConsistencyOpen(true);

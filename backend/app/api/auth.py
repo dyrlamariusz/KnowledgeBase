@@ -57,20 +57,26 @@ async def login_user(
         "user": user
     }
 
+# The UI runs without a login screen, so /me returns a fixed demo administrator.
+DEMO_USER = {
+    "id": 1,
+    "username": "demo_user",
+    "email": "demo@example.com",
+    "full_name": "Demo Administrator",
+    "role": "administrator",
+    "is_active": True,
+    "is_verified": True,
+    "created_at": "2024-01-01T00:00:00",
+    "updated_at": "2024-01-01T00:00:00",
+    "last_login": "2024-01-01T00:00:00",
+}
+
+
 @router.get("/me", response_model=User)
 async def get_current_user_info():
     """Pobiera informacje o aktualnie zalogowanym użytkowniku"""
     # Zwracamy przykładowego użytkownika dla demonstracji
-    return {
-        "id": 1,
-        "username": "demo_user",
-        "email": "demo@example.com",
-        "role": "administrator",
-        "is_active": True,
-        "is_verified": True,
-        "created_at": "2024-01-01T00:00:00",
-        "last_login": "2024-01-01T00:00:00"
-    }
+    return DEMO_USER
 
 @router.put("/me", response_model=User)
 async def update_current_user(
@@ -79,16 +85,7 @@ async def update_current_user(
 ):
     """Aktualizuje dane aktualnie zalogowanego użytkownika"""
     # Dla demonstracji zwracamy przykładowego użytkownika
-    return {
-        "id": 1,
-        "username": "demo_user",
-        "email": "demo@example.com",
-        "role": "administrator",
-        "is_active": True,
-        "is_verified": True,
-        "created_at": "2024-01-01T00:00:00",
-        "last_login": "2024-01-01T00:00:00"
-    }
+    return DEMO_USER
 
 @router.post("/logout")
 async def logout_user():

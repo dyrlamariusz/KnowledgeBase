@@ -34,6 +34,7 @@ import {
   Refresh as RefreshIcon,
 } from '@mui/icons-material';
 import { articleService } from '../services/articleService';
+import { API_URL } from '../config/api';
 
 interface Article {
   id: number;
@@ -54,14 +55,35 @@ interface Fragment {
   indexed: boolean;
   facts_extracted: boolean;
   fact_count: number;
-  created_at: string;
+  created_at?: string;
 }
+
+interface ArticleFact {
+  id: number;
+  content: string;
+  confidence: number;
+  status: string;
+  source_fragment_id: number;
+  fragment_position?: number;
+}
+
+interface ArticleEntity {
+  id: number;
+  name: string;
+  type: string;
+  occurrences: number;
+}
+
+const countOccurrences = (text: string, needle: string): number =>
+  needle ? text.toLowerCase().split(needle.toLowerCase()).length - 1 : 0;
 
 const ArticleDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [article, setArticle] = useState<Article | null>(null);
   const [fragments, setFragments] = useState<Fragment[]>([]);
+  const [facts, setFacts] = useState<ArticleFact[]>([]);
+  const [entities, setEntities] = useState<ArticleEntity[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [tabValue, setTabValue] = useState<number>(0);
   const [openDialog, setOpenDialog] = useState<boolean>(false);
@@ -71,77 +93,49 @@ const ArticleDetail: React.FC = () => {
   const [showIndexingSuccess, setShowIndexingSuccess] = useState<boolean>(false);
 
   useEffect(() => {
-    // W rzeczywistej implementacji, tutaj byłoby pobieranie danych z API
-    // Dla demonstracji używamy przykładowych danych
-    setTimeout(() => {
-      const demoArticle: Article = {
-        id: Number(id),
-        title: `Artykuł #${id}`,
-        source: `https://example.com/article-${id}`,
-        status: 'aktywny',
-        indexed: true,
-        fragment_count: 5,
-        tags: ['RAG', 'LLM', 'Przykład'],
-        created_at: '2023-05-15T10:30:00Z',
-      };
-
-      const demoFragments: Fragment[] = [
-        {
-          id: 1,
-          article_id: Number(id),
-          content: 'Retrieval-Augmented Generation (RAG) to podejście, które łączy modele generatywne z zewnętrzną bazą wiedzy. Pozwala to na generowanie odpowiedzi opartych na konkretnych źródłach informacji.',
-          position: 1,
-          indexed: true,
-          facts_extracted: true,
-          fact_count: 3,
-          created_at: '2023-05-15T10:35:00Z',
-        },
-        {
-          id: 2,
-          article_id: Number(id),
-          content: 'W tradycyjnym podejściu do RAG, system najpierw wyszukuje odpowiednie fragmenty tekstu, a następnie używa ich jako kontekstu dla modelu językowego. Takie podejście nazywamy TekstRAG.',
-          position: 2,
-          indexed: true,
-          facts_extracted: true,
-          fact_count: 2,
-          created_at: '2023-05-15T10:36:00Z',
-        },
-        {
-          id: 3,
-          article_id: Number(id),
-          content: 'FaktRAG to ulepszona wersja RAG, która zamiast surowych fragmentów tekstu, używa wyekstrahowanych faktów. Pozwala to na bardziej precyzyjne odpowiedzi i lepszą weryfikowalność.',
-          position: 3,
-          indexed: true,
-          facts_extracted: true,
-          fact_count: 4,
-          created_at: '2023-05-15T10:37:00Z',
-        },
-        {
-          id: 4,
-          article_id: Number(id),
-          content: 'GrafRAG wykorzystuje strukturę grafu wiedzy do reprezentowania relacji między encjami. Dzięki temu system może śledzić złożone powiązania i dostarczać bardziej kontekstowe odpowiedzi.',
-          position: 4,
-          indexed: true,
-          facts_extracted: true,
-          fact_count: 3,
-          created_at: '2023-05-15T10:38:00Z',
-        },
-        {
-          id: 5,
-          article_id: Number(id),
-          content: 'Porównanie metryk dla różnych wariantów RAG pokazuje, że FaktRAG i GrafRAG często przewyższają tradycyjny TekstRAG pod względem dokładności i wiarygodności odpowiedzi, choć kosztem większej złożoności implementacyjnej.',
-          position: 5,
-          indexed: false,
-          facts_extracted: false,
-          fact_count: 0,
-          created_at: '2023-05-15T10:39:00Z',
-        },
-      ];
-
-      setArticle(demoArticle);
-      setFragments(demoFragments);
-      setLoading(false);
-    }, 1000);
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [articleRes, fragmentsRes, factsRes, entitiesRes] = await Promise.all([
+          fetch(`${API_URL}/articles/${id}`),
+          fetch(`${API_URL}/articles/${id}/fragments`),
+          fetch(`${API_URL}/facts/facts?article_id=${id}&limit=500`),
+          fetch(`${API_URL}/facts/entities?limit=1000`),
+        ]);
+        if (!articleRes.ok) throw new Error(`HTTP ${articleRes.status}`);
+        const data = await articleRes.json();
+        const frags: Fragment[] = fragmentsRes.ok ? await fragmentsRes.json() : [];
+        const articleFacts: ArticleFact[] = factsRes.ok ? await factsRes.json() : [];
+        const allEntities: { id: number; name: string; type: string }[] = entitiesRes.ok ? await entitiesRes.json() : [];
+        const text = frags.map((f) => f.content).join(' ');
+        const articleEntities = allEntities
+          .map((e) => ({ id: e.id, name: e.name, type: e.type, occurrences: countOccurrences(text, e.name) }))
+          .filter((e) => e.occurrences > 0)
+          .sort((x, y) => y.occurrences - x.occurrences || x.name.localeCompare(y.name));
+        if (cancelled) return;
+        setFacts(articleFacts);
+        setEntities(articleEntities);
+        setArticle({
+          id: data.id,
+          title: data.title,
+          source: data.source || '',
+          status: data.status,
+          indexed: data.indexed || frags.some((f) => f.indexed),
+          fragment_count: frags.length,
+          tags: data.tags || [],
+          created_at: data.created_at,
+        });
+        setFragments(frags);
+      } catch (error) {
+        console.error('Error loading article:', error);
+        if (!cancelled) setArticle(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
   }, [id]);
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -311,7 +305,7 @@ const ArticleDetail: React.FC = () => {
 
       <Box mb={3}>
         <Typography variant="subtitle1" color="textSecondary">
-          Źródło: {article.source}
+          {article.source ? `Źródło: ${article.source}` : null}
         </Typography>
         <Box display="flex" alignItems="center" mt={1}>
           <Typography variant="body2" sx={{ mr: 2 }}>
@@ -428,7 +422,7 @@ const ArticleDetail: React.FC = () => {
                 <CardContent>
                   <Box display="flex" justifyContent="space-between" alignItems="flex-start">
                     <Typography variant="subtitle1" fontWeight="bold">
-                      Fragment #{fragment.position}
+                      Fragment #{fragment.position ?? index + 1}
                     </Typography>
                     <Box>
                       <IconButton size="small" onClick={() => handleOpenDialog(fragment)}>
@@ -456,9 +450,11 @@ const ArticleDetail: React.FC = () => {
                         size="small"
                       />
                     </Box>
-                    <Typography variant="caption" color="textSecondary">
-                      Utworzono: {new Date(fragment.created_at).toLocaleString()}
-                    </Typography>
+                    {fragment.created_at && (
+                      <Typography variant="caption" color="textSecondary">
+                        Utworzono: {new Date(fragment.created_at).toLocaleString()}
+                      </Typography>
+                    )}
                   </Box>
                 </CardContent>
               </Card>
@@ -469,70 +465,36 @@ const ArticleDetail: React.FC = () => {
 
       {tabValue === 1 && (
         <Box>
-          <Typography variant="h6" mb={3}>Fakty wyekstrahowane z artykułu</Typography>
-          
-          {fragments.some(f => f.facts_extracted) ? (
+          <Typography variant="h6" mb={3}>Fakty wyekstrahowane z artykułu ({facts.length})</Typography>
+          {facts.length ? (
             <TableContainer component={Paper}>
               <Table>
                 <TableHead>
                   <TableRow>
+                    <TableCell>ID</TableCell>
                     <TableCell>Fakt</TableCell>
-                    <TableCell>Podmiot</TableCell>
-                    <TableCell>Relacja</TableCell>
-                    <TableCell>Obiekt</TableCell>
                     <TableCell>Fragment</TableCell>
                     <TableCell>Pewność</TableCell>
+                    <TableCell>Status</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {/* Przykładowe fakty */}
-                  <TableRow>
-                    <TableCell>1</TableCell>
-                    <TableCell>RAG</TableCell>
-                    <TableCell>łączy</TableCell>
-                    <TableCell>modele generatywne</TableCell>
-                    <TableCell>Fragment #1</TableCell>
-                    <TableCell>0.92</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>2</TableCell>
-                    <TableCell>RAG</TableCell>
-                    <TableCell>używa</TableCell>
-                    <TableCell>zewnętrzna baza wiedzy</TableCell>
-                    <TableCell>Fragment #1</TableCell>
-                    <TableCell>0.89</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>3</TableCell>
-                    <TableCell>TekstRAG</TableCell>
-                    <TableCell>wyszukuje</TableCell>
-                    <TableCell>fragmenty tekstu</TableCell>
-                    <TableCell>Fragment #2</TableCell>
-                    <TableCell>0.95</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>4</TableCell>
-                    <TableCell>FaktRAG</TableCell>
-                    <TableCell>używa</TableCell>
-                    <TableCell>wyekstrahowane fakty</TableCell>
-                    <TableCell>Fragment #3</TableCell>
-                    <TableCell>0.91</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>5</TableCell>
-                    <TableCell>GrafRAG</TableCell>
-                    <TableCell>wykorzystuje</TableCell>
-                    <TableCell>struktura grafu wiedzy</TableCell>
-                    <TableCell>Fragment #4</TableCell>
-                    <TableCell>0.88</TableCell>
-                  </TableRow>
+                  {facts.map((fact) => (
+                    <TableRow key={fact.id}>
+                      <TableCell>{fact.id}</TableCell>
+                      <TableCell>{fact.content}</TableCell>
+                      <TableCell>#{fact.fragment_position ?? fact.source_fragment_id}</TableCell>
+                      <TableCell>{fact.confidence.toFixed(2)}</TableCell>
+                      <TableCell><Chip label={fact.status} size="small" /></TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </TableContainer>
           ) : (
             <Paper sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body1" color="textSecondary">
-                Brak wyekstrahowanych faktów. Użyj przycisku "Ekstrahuj fakty" w zakładce Fragmenty.
+                Brak faktów. Użyj przycisku "Ekstrahuj fakty" w zakładce Fragmenty.
               </Typography>
             </Paper>
           )}
@@ -541,9 +503,8 @@ const ArticleDetail: React.FC = () => {
 
       {tabValue === 2 && (
         <Box>
-          <Typography variant="h6" mb={3}>Encje zidentyfikowane w artykule</Typography>
-          
-          {fragments.some(f => f.facts_extracted) ? (
+          <Typography variant="h6" mb={3}>Encje występujące w artykule ({entities.length})</Typography>
+          {entities.length ? (
             <TableContainer component={Paper}>
               <Table>
                 <TableHead>
@@ -551,56 +512,16 @@ const ArticleDetail: React.FC = () => {
                     <TableCell>Encja</TableCell>
                     <TableCell>Typ</TableCell>
                     <TableCell>Wystąpienia</TableCell>
-                    <TableCell>Powiązane encje</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {/* Przykładowe encje */}
-                  <TableRow>
-                    <TableCell>RAG</TableCell>
-                    <TableCell>Technologia</TableCell>
-                    <TableCell>5</TableCell>
-                    <TableCell>
-                      <Chip label="TekstRAG" size="small" sx={{ mr: 0.5 }} />
-                      <Chip label="FaktRAG" size="small" sx={{ mr: 0.5 }} />
-                      <Chip label="GrafRAG" size="small" />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>TekstRAG</TableCell>
-                    <TableCell>Technologia</TableCell>
-                    <TableCell>2</TableCell>
-                    <TableCell>
-                      <Chip label="RAG" size="small" sx={{ mr: 0.5 }} />
-                      <Chip label="fragmenty tekstu" size="small" />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>FaktRAG</TableCell>
-                    <TableCell>Technologia</TableCell>
-                    <TableCell>2</TableCell>
-                    <TableCell>
-                      <Chip label="RAG" size="small" sx={{ mr: 0.5 }} />
-                      <Chip label="fakty" size="small" />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>GrafRAG</TableCell>
-                    <TableCell>Technologia</TableCell>
-                    <TableCell>2</TableCell>
-                    <TableCell>
-                      <Chip label="RAG" size="small" sx={{ mr: 0.5 }} />
-                      <Chip label="graf wiedzy" size="small" />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>model językowy</TableCell>
-                    <TableCell>Narzędzie</TableCell>
-                    <TableCell>1</TableCell>
-                    <TableCell>
-                      <Chip label="TekstRAG" size="small" />
-                    </TableCell>
-                  </TableRow>
+                  {entities.map((entity) => (
+                    <TableRow key={entity.id}>
+                      <TableCell>{entity.name}</TableCell>
+                      <TableCell><Chip label={entity.type} size="small" /></TableCell>
+                      <TableCell>{entity.occurrences}</TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </TableContainer>

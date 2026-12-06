@@ -10,7 +10,10 @@ from ..db.models import UserModel, UserCreate, UserLogin, UserRole
 from ..db.database import get_db
 
 # Konfiguracja bezpieczeństwa
-SECRET_KEY = "your-secret-key-change-in-production"  # W produkcji użyj zmiennej środowiskowej
+import os
+
+# Set JWT_SECRET_KEY in the environment (see .env.example); the fallback is for local development only.
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "local-development-only-change-me")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
