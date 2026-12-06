@@ -43,6 +43,7 @@ interface Fact {
   subject: string;
   relation: string;
   object: string;
+  content?: string;
   article_id: number;
   article_title: string;
   fragment_id: number;
@@ -94,24 +95,25 @@ const Facts: React.FC = () => {
       try {
         setLoading(true);
         
-        // Pobieranie faktów z API
+        // Load facts from the API
         const factsResponse = await fetch(`${API_URL}/facts/facts?limit=50`);
         const factsData = await factsResponse.json();
         
-        // Pobieranie encji z API
+        // Load entities from the API
         const entitiesResponse = await fetch(`${API_URL}/facts/entities?limit=50`);
         const entitiesData = await entitiesResponse.json();
         
-        // Mapowanie danych z API na format komponentu
+        // Map API data to the component format
         const mappedFacts: Fact[] = factsData.map((fact: any) => ({
           id: fact.id,
-          subject: fact.content.split(' ')[0] || 'Nieznany',
-          relation: 'dotyczy',
-          object: fact.content.split(' ').slice(1).join(' ') || 'Nieznany',
+          subject: fact.content.split(' ')[0] || 'Unknown',
+          relation: 'relates_to',
+          object: fact.content.split(' ').slice(1).join(' ') || 'Unknown',
+          content: fact.content,
           article_id: fact.source_fragment_id,
-          article_title: fact.article_title || 'Nieznany artykuł',
+          article_title: fact.article_title || 'Unknown article',
           fragment_id: fact.source_fragment_id,
-          fragment_position: 1,
+          fragment_position: fact.fragment_position || 1,
           confidence: fact.confidence,
           created_at: fact.created_at,
         }));
@@ -119,7 +121,7 @@ const Facts: React.FC = () => {
         const mappedEntities: Entity[] = entitiesData.map((entity: any) => ({
           id: entity.id,
           name: entity.name,
-          type: entity.type || 'Nieznany',
+          type: entity.type || 'Unknown',
           occurrences: entity.occurrences || 1,
           related_entities: entity.related_entities || [],
           created_at: entity.created_at,
@@ -129,17 +131,17 @@ const Facts: React.FC = () => {
         setEntities(mappedEntities);
         setLoading(false);
       } catch (error) {
-        console.error('Błąd podczas pobierania danych:', error);
+        console.error('Error while loading data:', error);
         
-        // Fallback - dane demonstracyjne
+        // Fallback - demo data
         const demoFacts: Fact[] = [
           {
             id: 1,
             subject: 'RAG',
-            relation: 'wykorzystuje',
-            object: 'zewnętrzna baza wiedzy',
+            relation: 'uses',
+            object: 'external knowledge base',
             article_id: 1,
-            article_title: 'Wprowadzenie do RAG',
+            article_title: 'Introduction to RAG',
             fragment_id: 1,
             fragment_position: 1,
             confidence: 0.92,
@@ -147,11 +149,11 @@ const Facts: React.FC = () => {
           },
           {
             id: 2,
-            subject: 'TekstRAG',
-            relation: 'operuje na',
-            object: 'fragmenty tekstu',
+            subject: 'TextRAG',
+            relation: 'operates on',
+            object: 'text fragments',
             article_id: 1,
-            article_title: 'Wprowadzenie do RAG',
+            article_title: 'Introduction to RAG',
             fragment_id: 2,
             fragment_position: 1,
             confidence: 0.88,
@@ -163,17 +165,17 @@ const Facts: React.FC = () => {
           {
             id: 1,
             name: 'RAG',
-            type: 'Technologia',
+            type: 'Technology',
             occurrences: 5,
-            related_entities: ['TekstRAG', 'FaktRAG', 'GrafRAG'],
+            related_entities: ['TextRAG', 'FactRAG', 'GraphRAG'],
             created_at: '2023-05-15T10:35:00Z',
           },
           {
             id: 2,
-            name: 'TekstRAG',
-            type: 'Technologia',
+            name: 'TextRAG',
+            type: 'Technology',
             occurrences: 3,
-            related_entities: ['RAG', 'fragmenty tekstu'],
+            related_entities: ['RAG', 'text fragments'],
             created_at: '2023-05-16T14:25:00Z',
           },
         ];
@@ -241,20 +243,20 @@ const Facts: React.FC = () => {
   };
 
   const handleSaveFact = () => {
-    // Implementacja zapisu faktu
+    // Save the fact
     console.log('Zapisywanie faktu:', newFact);
     handleCloseFactDialog();
   };
 
   const handleSaveEntity = () => {
-    // Implementacja zapisu encji
-    console.log('Zapisywanie encji:', newEntity);
+    // Save the entity
+    console.log('Saving entity:', newEntity);
     handleCloseEntityDialog();
   };
 
   const handleMergeEntities = () => {
-    // Implementacja łączenia encji
-    console.log('Łączenie encji:', mergeEntities);
+    // Merge the entities
+    console.log('Merging entities:', mergeEntities);
     handleCloseMergeDialog();
   };
 
@@ -267,7 +269,8 @@ const Facts: React.FC = () => {
   };
 
   const filteredFacts = facts.filter(fact => {
-    const matchesSearch = fact.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = (fact.content || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         fact.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          fact.relation.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          fact.object.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesEntity = entityFilter === 'all' || 
@@ -292,7 +295,7 @@ const Facts: React.FC = () => {
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">Baza wiedzy</Typography>
+        <Typography variant="h4">Knowledge base</Typography>
         <Box>
           {tabValue === 0 && (
             <Button
@@ -301,7 +304,7 @@ const Facts: React.FC = () => {
               startIcon={<AddIcon />}
               onClick={() => handleOpenFactDialog()}
             >
-              Dodaj fakt
+              Add fact
             </Button>
           )}
           {tabValue === 1 && (
@@ -313,7 +316,7 @@ const Facts: React.FC = () => {
                 onClick={handleOpenMergeDialog}
                 sx={{ mr: 1 }}
               >
-                Połącz encje
+                Merge entities
               </Button>
               <Button
                 variant="contained"
@@ -321,7 +324,7 @@ const Facts: React.FC = () => {
                 startIcon={<AddIcon />}
                 onClick={() => handleOpenEntityDialog()}
               >
-                Dodaj encję
+                Add entity
               </Button>
             </>
           )}
@@ -334,7 +337,7 @@ const Facts: React.FC = () => {
             <Grid item xs={12} md={tabValue === 0 ? 6 : 12}>
               <TextField
                 fullWidth
-                label={tabValue === 0 ? "Szukaj faktów" : "Szukaj encji"}
+                label={tabValue === 0 ? "Search facts" : "Search entities"}
                 variant="outlined"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -346,13 +349,13 @@ const Facts: React.FC = () => {
             {tabValue === 0 && (
               <Grid item xs={12} md={6}>
                 <FormControl fullWidth variant="outlined">
-                  <InputLabel>Filtruj po encji</InputLabel>
+                  <InputLabel>Filter by entity</InputLabel>
                   <Select
                     value={entityFilter}
                     onChange={(e) => setEntityFilter(e.target.value)}
-                    label="Filtruj po encji"
+                    label="Filter by entity"
                   >
-                    <MenuItem value="all">Wszystkie</MenuItem>
+                    <MenuItem value="all">All</MenuItem>
                     {entities.map((entity) => (
                       <MenuItem key={entity.id} value={entity.name}>{entity.name}</MenuItem>
                     ))}
@@ -366,8 +369,8 @@ const Facts: React.FC = () => {
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         <Tabs value={tabValue} onChange={handleTabChange}>
-          <Tab label={`Fakty (${facts.length})`} />
-          <Tab label={`Encje (${entities.length})`} />
+          <Tab label={`Facts (${facts.length})`} />
+          <Tab label={`Entities (${entities.length})`} />
         </Tabs>
       </Box>
 
@@ -376,25 +379,19 @@ const Facts: React.FC = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Podmiot</TableCell>
-                <TableCell>Relacja</TableCell>
-                <TableCell>Obiekt</TableCell>
-                <TableCell>Artykuł</TableCell>
+                <TableCell>Fact</TableCell>
+                <TableCell>Article</TableCell>
                 <TableCell>Fragment</TableCell>
-                <TableCell>Pewność</TableCell>
-                <TableCell>Akcje</TableCell>
+                <TableCell>Confidence</TableCell>
+                <TableCell>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {filteredFacts.length > 0 ? (
                 filteredFacts.map((fact) => (
                   <TableRow key={fact.id}>
-                    <TableCell>
-                      <Chip label={fact.subject} color="primary" size="small" />
-                    </TableCell>
-                    <TableCell>{fact.relation}</TableCell>
-                    <TableCell>
-                      <Chip label={fact.object} color="primary" size="small" />
+                    <TableCell sx={{ maxWidth: 640 }}>
+                      {fact.content || `${fact.subject} ${fact.relation} ${fact.object}`}
                     </TableCell>
                     <TableCell>{fact.article_title}</TableCell>
                     <TableCell>Fragment #{fact.fragment_position}</TableCell>
@@ -418,9 +415,9 @@ const Facts: React.FC = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} align="center">
+                  <TableCell colSpan={5} align="center">
                     <Typography variant="body1" color="textSecondary">
-                      Brak faktów spełniających kryteria wyszukiwania
+                      No facts match the search
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -435,11 +432,11 @@ const Facts: React.FC = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Nazwa</TableCell>
-                <TableCell>Typ</TableCell>
-                <TableCell>Wystąpienia</TableCell>
-                <TableCell>Powiązane encje</TableCell>
-                <TableCell>Akcje</TableCell>
+                <TableCell>Name</TableCell>
+                <TableCell>Type</TableCell>
+                <TableCell>Occurrences</TableCell>
+                <TableCell>Related entities</TableCell>
+                <TableCell>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -489,7 +486,7 @@ const Facts: React.FC = () => {
                 <TableRow>
                   <TableCell colSpan={5} align="center">
                     <Typography variant="body1" color="textSecondary">
-                      Brak encji spełniających kryteria wyszukiwania
+                      No entities match the search
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -499,17 +496,17 @@ const Facts: React.FC = () => {
         </TableContainer>
       )}
 
-      {/* Dialog do dodawania/edycji faktów */}
+      {/* Dialog for adding/editing facts */}
       <Dialog open={openFactDialog} onClose={handleCloseFactDialog} maxWidth="sm" fullWidth>
         <DialogTitle>
-          {selectedFact ? 'Edytuj fakt' : 'Dodaj nowy fakt'}
+          {selectedFact ? 'Edit fact' : 'Add new fact'}
         </DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Podmiot"
+                label="Subject"
                 variant="outlined"
                 value={newFact.subject}
                 onChange={(e) => setNewFact({ ...newFact, subject: e.target.value })}
@@ -518,7 +515,7 @@ const Facts: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Relacja"
+                label="Relation"
                 variant="outlined"
                 value={newFact.relation}
                 onChange={(e) => setNewFact({ ...newFact, relation: e.target.value })}
@@ -527,7 +524,7 @@ const Facts: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Obiekt"
+                label="Object"
                 variant="outlined"
                 value={newFact.object}
                 onChange={(e) => setNewFact({ ...newFact, object: e.target.value })}
@@ -536,7 +533,7 @@ const Facts: React.FC = () => {
             <Grid item xs={6}>
               <TextField
                 fullWidth
-                label="ID Artykułu"
+                label="Article ID"
                 type="number"
                 variant="outlined"
                 value={newFact.article_id}
@@ -546,7 +543,7 @@ const Facts: React.FC = () => {
             <Grid item xs={6}>
               <TextField
                 fullWidth
-                label="ID Fragmentu"
+                label="Fragment ID"
                 type="number"
                 variant="outlined"
                 value={newFact.fragment_id}
@@ -556,7 +553,7 @@ const Facts: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Pewność (0.0 - 1.0)"
+                label="Confidence (0.0 - 1.0)"
                 type="number"
                 variant="outlined"
                 inputProps={{ min: 0, max: 1, step: 0.01 }}
@@ -567,29 +564,29 @@ const Facts: React.FC = () => {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseFactDialog}>Anuluj</Button>
+          <Button onClick={handleCloseFactDialog}>Cancel</Button>
           <Button
             onClick={handleSaveFact}
             variant="contained"
             color="primary"
             disabled={!newFact.subject.trim() || !newFact.relation.trim() || !newFact.object.trim()}
           >
-            Zapisz
+            Save
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Dialog do dodawania/edycji encji */}
+      {/* Dialog for adding/editing entities */}
       <Dialog open={openEntityDialog} onClose={handleCloseEntityDialog} maxWidth="sm" fullWidth>
         <DialogTitle>
-          {selectedEntity ? 'Edytuj encję' : 'Dodaj nową encję'}
+          {selectedEntity ? 'Edit entity' : 'Add new entity'}
         </DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Nazwa"
+                label="Name"
                 variant="outlined"
                 value={newEntity.name}
                 onChange={(e) => setNewEntity({ ...newEntity, name: e.target.value })}
@@ -597,45 +594,45 @@ const Facts: React.FC = () => {
             </Grid>
             <Grid item xs={12}>
               <FormControl fullWidth variant="outlined">
-                <InputLabel>Typ</InputLabel>
+                <InputLabel>Type</InputLabel>
                 <Select
                   value={newEntity.type}
                   onChange={(e) => setNewEntity({ ...newEntity, type: e.target.value })}
-                  label="Typ"
+                  label="Type"
                 >
-                  <MenuItem value="Technologia">Technologia</MenuItem>
-                  <MenuItem value="Osoba">Osoba</MenuItem>
-                  <MenuItem value="Organizacja">Organizacja</MenuItem>
-                  <MenuItem value="Miejsce">Miejsce</MenuItem>
-                  <MenuItem value="Narzędzie">Narzędzie</MenuItem>
+                  <MenuItem value="Technology">Technology</MenuItem>
+                  <MenuItem value="Person">Person</MenuItem>
+                  <MenuItem value="Organization">Organization</MenuItem>
+                  <MenuItem value="Location">Location</MenuItem>
+                  <MenuItem value="Tool">Tool</MenuItem>
                   <MenuItem value="System">System</MenuItem>
-                  <MenuItem value="Dane">Dane</MenuItem>
-                  <MenuItem value="Proces">Proces</MenuItem>
-                  <MenuItem value="Nieznany">Nieznany</MenuItem>
+                  <MenuItem value="Data">Data</MenuItem>
+                  <MenuItem value="Process">Process</MenuItem>
+                  <MenuItem value="Unknown">Unknown</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseEntityDialog}>Anuluj</Button>
+          <Button onClick={handleCloseEntityDialog}>Cancel</Button>
           <Button
             onClick={handleSaveEntity}
             variant="contained"
             color="primary"
             disabled={!newEntity.name.trim() || !newEntity.type.trim()}
           >
-            Zapisz
+            Save
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Dialog do łączenia encji */}
+      {/* Dialog for merging entities */}
       <Dialog open={openMergeDialog} onClose={handleCloseMergeDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>Połącz encje</DialogTitle>
+        <DialogTitle>Merge entities</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="textSecondary" sx={{ mb: 2, mt: 1 }}>
-            Wybierz encję źródłową, która zostanie połączona z encją docelową. Wszystkie fakty i relacje encji źródłowej zostaną przypisane do encji docelowej, a encja źródłowa zostanie usunięta.
+            Pick the source entity to merge into the target entity. All facts and relations of the source entity move to the target entity, and the source entity is deleted.
           </Typography>
           <Grid container spacing={2}>
             <Grid item xs={12}>
@@ -648,7 +645,7 @@ const Facts: React.FC = () => {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label="Encja źródłowa"
+                    label="Source entity"
                     variant="outlined"
                     fullWidth
                   />
@@ -665,7 +662,7 @@ const Facts: React.FC = () => {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label="Encja docelowa"
+                    label="Target entity"
                     variant="outlined"
                     fullWidth
                   />
@@ -675,14 +672,14 @@ const Facts: React.FC = () => {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseMergeDialog}>Anuluj</Button>
+          <Button onClick={handleCloseMergeDialog}>Cancel</Button>
           <Button
             onClick={handleMergeEntities}
             variant="contained"
             color="primary"
             disabled={!mergeEntities.source || !mergeEntities.target}
           >
-            Połącz
+            Merge
           </Button>
         </DialogActions>
       </Dialog>

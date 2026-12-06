@@ -1,5 +1,5 @@
 """
-Zależności i dependency injection dla FastAPI
+FastAPI dependencies
 """
 
 from fastapi import Depends, HTTPException, status
@@ -16,25 +16,25 @@ def get_current_user(
     db: Session = Depends(get_db)
 ) -> User:
     """
-    Pobiera aktualnego użytkownika na podstawie tokenu JWT
+    Returns the current user based on the JWT
     
     Args:
-        credentials: Credentials z nagłówka Authorization
-        db: Sesja bazy danych
+        credentials: Credentials from the Authorization header
+        db: Database session
         
     Returns:
-        Obiekt użytkownika
+        The user object
         
     Raises:
-        HTTPException: Jeśli token jest nieprawidłowy
+        HTTPException: If the token is invalid
     """
-    # TODO: Implementacja weryfikacji JWT tokenu
-    # Na razie zwracamy domyślnego użytkownika
+    # TODO: implement JWT verification
+    # For now this returns the default user
     user = db.query(User).filter(User.id == 1).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy token autoryzacji"
+            detail="Invalid authorization token"
         )
     return user
 
@@ -43,14 +43,14 @@ def get_current_user_optional(
     db: Session = Depends(get_db)
 ) -> Optional[User]:
     """
-    Pobiera aktualnego użytkownika (opcjonalnie)
+    Returns the current user (optional)
     
     Args:
-        credentials: Credentials z nagłówka Authorization
-        db: Sesja bazy danych
+        credentials: Credentials from the Authorization header
+        db: Database session
         
     Returns:
-        Obiekt użytkownika lub None
+        The user object or None
     """
     if not credentials:
         return None

@@ -1,5 +1,5 @@
 """
-API endpoints dla benchmarków RAG
+API endpoints for RAG benchmarks
 """
 
 from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
@@ -37,31 +37,31 @@ async def load_ragbench_dataset(
     current_user = Depends(get_current_user)
 ):
     """
-    Załaduj dataset RAGBench dla wybranej domeny
+    Loads the RAGBench dataset for the selected domain
     
-    Dostępne domeny:
-    - finqa: Pytania finansowe
+    Available domains:
+    - finqa: Financial questions
     - tat-qa: Tabele i tekst finansowy
     - techqa: Dokumentacja techniczna
-    - cuad: Dokumenty prawne
+    - cuad: Legal documents
     """
     try:
-        # Uruchom ładowanie w tle
+        # Load in the background
         background_tasks.add_task(
             benchmark_service.load_ragbench_dataset,
             domain,
             dataset_path
         )
         
-        # Zwróć informacje o rozpoczętym procesie
+        # Return information about the started job
         return BenchmarkDataset(
             name=f"ragbench_{domain}",
             domain=domain,
             version="1.0",
-            total_documents=0,  # Będzie zaktualizowane po załadowaniu
+            total_documents=0,  # Updated once loading finishes
             total_queries=0,
             source_path=dataset_path,
-            description=f"RAGBench dataset dla domeny {domain}",
+            description=f"RAGBench dataset for the {domain} domain",
             is_indexed=False,
             created_at=datetime.utcnow()
         )
@@ -69,7 +69,7 @@ async def load_ragbench_dataset(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd podczas ładowania datasetu: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while loading the dataset: {str(e)}")
 
 
 @router.post("/datasets/financebench/load")
@@ -80,12 +80,12 @@ async def load_financebench_dataset(
     current_user = Depends(get_current_user)
 ):
     """
-    Załaduj dataset FinanceBench
+    Loads the FinanceBench dataset
     """
     try:
-        # Placeholder - implementacja podobna do RAGBench
+        # Placeholder - implementation similar to RAGBench
         background_tasks.add_task(
-            benchmark_service.load_ragbench_dataset,  # Będzie osobna metoda
+            benchmark_service.load_ragbench_dataset,  # A dedicated method is planned
             "finance",
             dataset_path
         )
@@ -97,13 +97,13 @@ async def load_financebench_dataset(
             total_documents=0,
             total_queries=0,
             source_path=dataset_path,
-            description="FinanceBench dataset - realne dokumenty finansowe",
+            description="FinanceBench dataset - real financial documents",
             is_indexed=False,
             created_at=datetime.utcnow()
         )
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd podczas ładowania FinanceBench: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while loading FinanceBench: {str(e)}")
 
 
 @router.get("/datasets")
@@ -112,9 +112,9 @@ async def list_benchmark_datasets(
     current_user = Depends(get_current_user)
 ):
     """
-    Lista dostępnych datasetów benchmarkowych
+    Lists the available benchmark datasets
     """
-    # Placeholder - w rzeczywistości pobierałby z bazy danych
+    # Placeholder - would be read from the database
     return [
         BenchmarkDataset(
             name="ragbench_finqa",
@@ -123,7 +123,7 @@ async def list_benchmark_datasets(
             total_documents=1500,
             total_queries=300,
             source_path="/data/ragbench/finqa",
-            description="RAGBench FinQA - pytania finansowe",
+            description="RAGBench FinQA - financial questions",
             is_indexed=True,
             created_at=datetime.utcnow()
         ),
@@ -134,7 +134,7 @@ async def list_benchmark_datasets(
             total_documents=2000,
             total_queries=500,
             source_path="/data/financebench",
-            description="FinanceBench - dokumenty finansowe",
+            description="FinanceBench - financial documents",
             is_indexed=True,
             created_at=datetime.utcnow()
         )
@@ -149,9 +149,9 @@ async def evaluate_policy_on_benchmark(
     current_user = Depends(get_current_user)
 ):
     """
-    Ewaluuj politykę RAG na wybranym benchmarku
+    Evaluates a RAG policy on the selected benchmark
     
-    Przykład request body:
+    Example request body:
     {
         "benchmark_name": "ragbench",
         "domain": "finqa",
@@ -174,7 +174,7 @@ async def evaluate_policy_on_benchmark(
         return result
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd podczas ewaluacji: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error during evaluation: {str(e)}")
 
 
 @router.post("/compare", response_model=DomainComparisonResult)
@@ -184,9 +184,9 @@ async def compare_policies_on_benchmark(
     current_user = Depends(get_current_user)
 ):
     """
-    Porównaj różne polityki RAG na tym samym benchmarku
+    Compares RAG policies on the same benchmark
     
-    Przykład request body:
+    Example request body:
     {
         "benchmark_name": "ragbench",
         "domain": "finqa",
@@ -204,7 +204,7 @@ async def compare_policies_on_benchmark(
         return result
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd podczas porównania: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error during comparison: {str(e)}")
 
 
 @router.get("/results/{benchmark_name}")
@@ -217,9 +217,9 @@ async def get_benchmark_results(
     current_user = Depends(get_current_user)
 ):
     """
-    Pobierz historyczne wyniki benchmarków z filtrami
+    Returns historical benchmark results with filters
     """
-    # Placeholder - w rzeczywistości pobierałby z bazy danych
+    # Placeholder - would be read from the database
     return []
 
 
@@ -231,9 +231,9 @@ async def get_benchmark_summary(
     current_user = Depends(get_current_user)
 ):
     """
-    Pobierz podsumowanie wyników benchmarku
+    Returns a summary of benchmark results
     """
-    # Placeholder - agregacja wyników
+    # Placeholder - result aggregation
     return {
         "benchmark_name": benchmark_name,
         "domain": domain,
@@ -261,12 +261,12 @@ async def generate_comprehensive_report(
     current_user = Depends(get_current_user)
 ):
     """
-    Wygeneruj kompletny raport z wyników benchmarków
+    Generates a full benchmark report
     
-    Ten endpoint generuje raport porównawczy obejmujący:
-    - Wyniki RAGBench dla wybranych domen
-    - Wyniki FinanceBench (opcjonalnie)
-    - Porównanie z literaturą (GraphRAG)
+    The report includes:
+    - RAGBench results for the selected domains
+    - FinanceBench results (optional)
+    - Comparison with the literature (GraphRAG)
     - Kluczowe wnioski i rekomendacje
     """
     try:
@@ -278,13 +278,13 @@ async def generate_comprehensive_report(
         return report
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd podczas generowania raportu: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while generating the report: {str(e)}")
 
 
 @router.get("/metrics/trace/thresholds")
 async def get_trace_metric_thresholds():
     """
-    Pobierz progi metryk TRACe używane w ewaluacji
+    Returns the TRACe metric thresholds used in evaluation
     """
     from app.models.benchmarks import TRACE_METRIC_THRESHOLDS
     return TRACE_METRIC_THRESHOLDS
@@ -293,7 +293,7 @@ async def get_trace_metric_thresholds():
 @router.get("/slo/performance")
 async def get_performance_slo():
     """
-    Pobierz cele wydajnościowe (SLO) systemu
+    Returns the system performance targets (SLO)
     """
     from app.models.benchmarks import PERFORMANCE_SLO
     return PERFORMANCE_SLO
@@ -309,16 +309,16 @@ async def export_benchmark_results(
     policy: Optional[str] = None
 ):
     """
-    Eksportuj wyniki benchmarków w wybranym formacie
+    Exports benchmark results in the selected format
     """
     if format not in ["csv", "json", "xlsx"]:
-        raise HTTPException(status_code=400, detail="Nieobsługiwany format eksportu")
+        raise HTTPException(status_code=400, detail="Unsupported export format")
     
-    # Placeholder - implementacja eksportu
-    return {"message": f"Eksport w formacie {format} zostanie wygenerowany"}
+    # Placeholder - export implementation
+    return {"message": f"Export in {format} format will be generated"}
 
 
-# Endpoints do monitorowania postępu ewaluacji
+# Endpoints for tracking evaluation progress
 
 @router.get("/evaluation/{evaluation_id}/status")
 async def get_evaluation_status(
@@ -327,9 +327,9 @@ async def get_evaluation_status(
     current_user = Depends(get_current_user)
 ):
     """
-    Sprawdź status trwającej ewaluacji
+    Returns the status of a running evaluation
     """
-    # Placeholder - sprawdzanie statusu zadania w tle
+    # Placeholder - check the background job status
     return {
         "evaluation_id": evaluation_id,
         "status": "completed",  # pending, running, completed, failed
@@ -347,7 +347,7 @@ async def cancel_evaluation(
     current_user = Depends(get_current_user)
 ):
     """
-    Anuluj trwającą ewaluację
+    Cancels a running evaluation
     """
-    # Placeholder - anulowanie zadania w tle
-    return {"message": f"Ewaluacja {evaluation_id} została anulowana"}
+    # Placeholder - cancel the background job
+    return {"message": f"Evaluation {evaluation_id} cancelled"}

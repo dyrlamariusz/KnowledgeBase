@@ -10,12 +10,12 @@ from app.db.database_models import Article as ArticleModel
 from app.db.database_models import Fact as FactModel
 from app.db.database_models import Fragment as FragmentModel
 from app.rag.base import RAGPolicy
-from app.rag.text_rag import _cosine_similarity, _get_embedder, _token_similarity  # reuse helperów
+from app.rag.text_rag import _cosine_similarity, _get_embedder, _token_similarity  # shared helpers
 from app.services.llm_service import get_llm_service
 
 
 class FactRAG(RAGPolicy):
-    """Polityka FaktRAG z konfiguracją personalizowaną."""
+    """FactRAG policy with per-query configuration."""
 
     def __init__(self, config=None):
         super().__init__(config=config)
@@ -24,7 +24,8 @@ class FactRAG(RAGPolicy):
         start_time = time.perf_counter()
 
         effective_limit = limit or self.config.top_k_results
-        candidate_pool = max(effective_limit, self.config.fact_rerank_top_n)
+        # Rerank a wide pool by similarity; ordering by confidence alone can skip relevant facts
+        candidate_pool = max(effective_limit, self.config.fact_rerank_top_n, 500)
 
         facts_query = (
             db.query(FactModel)
@@ -58,7 +59,7 @@ class FactRAG(RAGPolicy):
                 "article_title": (
                     fact.source_fragment.article.title
                     if fact.source_fragment and fact.source_fragment.article
-                    else "Nieznany artykuł"
+                    else "Unknown article"
                 ),
             })
 
@@ -71,10 +72,13 @@ class FactRAG(RAGPolicy):
             and fact["confidence"] >= self.config.fact_confidence_threshold
         ]
 
-        if not filtered_facts:
-            filtered_facts = scored_facts[:effective_limit]
-        else:
-            filtered_facts = filtered_facts[:effective_limit]
+        # Fill up to the limit with the next most similar facts
+        if len(filtered_facts) < effective_limit:
+            selected_ids = {fact["id"] for fact in filtered_facts}
+            filtered_facts += [
+                fact for fact in scored_facts if fact["id"] not in selected_ids
+            ][: effective_limit - len(filtered_facts)]
+        filtered_facts = filtered_facts[:effective_limit]
 
         for index, fact in enumerate(filtered_facts, start=1):
             fact["rank"] = index
@@ -94,7 +98,7 @@ class FactRAG(RAGPolicy):
         facts = context.get("facts", [])
 
         if not facts:
-            response = "Brak zweryfikowanych faktów pasujących do zapytania."
+            response = "No verified facts match the query."
             elapsed = time.perf_counter() - start_time
             return {
                 "response": response,
@@ -104,17 +108,18 @@ class FactRAG(RAGPolicy):
                 "temperature": self.config.temperature,
             }
 
-        # Spróbuj użyć lokalnego LLM do odpowiedzi syntezującej fakty
+        # Try the local LLM to write an answer from the facts
         llm = get_llm_service()
         if llm.is_enabled:
             try:
-                facts_bullets = [f"- ({f['similarity']:.0%}) {f['content']}" for f in facts[:8]]
+                facts_bullets = [f"- [{f['article_title']}] {f['content']}" for f in facts[:8]]
                 system = (
-                    "Jesteś asystentem, który odpowiada, bazując wyłącznie na podanych faktach. "
-                    "Nie dodawaj informacji spoza listy. Odpowiedz po polsku i dołącz krótki wykaz źródeł."
+                    "You are an assistant that answers using only the facts provided. "
+                    "Do not add information that is not in the list. Answer in English. "
+                    "For sources, list only the article titles shown in square brackets."
                 )
                 user = (
-                    f"Pytanie: {query}\n\nFakty:\n" + "\n".join(facts_bullets) + "\n\nOdpowiedz zwięźle i wiernie faktom."
+                    f"Question: {query}\n\nFacts:\n" + "\n".join(facts_bullets) + "\n\nAnswer concisely and stay faithful to the facts."
                 )
                 result = llm.generate(
                     prompt=user,
@@ -122,7 +127,7 @@ class FactRAG(RAGPolicy):
                     temperature=self.config.temperature,
                     max_tokens=min(self.config.max_tokens, 600),
                 )
-                response = result.text or "Brak odpowiedzi."
+                response = result.text or "No answer."
                 elapsed = time.perf_counter() - start_time
                 tokens_used = (
                     int(result.usage.get("total_tokens"))
@@ -140,9 +145,9 @@ class FactRAG(RAGPolicy):
                 import logging
                 logging.getLogger(__name__).warning("LLM generation failed (facts): %s", exc)
 
-        # Fallback: wypisz fakty
+        # Fallback: list the facts
         lines = [f"- ({fact['similarity']:.0%}) {fact['content']}" for fact in facts]
-        response = "Kluczowe fakty:\n" + "\n".join(lines)
+        response = "Key facts:\n" + "\n".join(lines)
         response = response[: self.config.max_response_length]
         elapsed = time.perf_counter() - start_time
         tokens_used = len(response.split())

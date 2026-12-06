@@ -1,5 +1,5 @@
 """
-Testy importu RAGBench do systemu KnowledgeBase
+RAGBench import tests for KnowledgeBase
 """
 
 import pytest
@@ -9,15 +9,15 @@ from app.services.trace_service import TRACEService
 
 
 class TestRAGBenchImport:
-    """Testy importu korpusów RAGBench"""
+    """RAGBench corpus import tests"""
     
     def setup_method(self):
-        """Przygotowanie testów"""
+        """Test setup"""
         self.ragbench_service = RAGBenchService()
         self.trace_service = TRACEService()
     
     def test_import_finqa_corpus(self):
-        """Test importu korpusu FinQA"""
+        """FinQA corpus import"""
         result = self.ragbench_service.import_corpus("FinQA")
         
         assert result["domain"] == "FinQA"
@@ -27,7 +27,7 @@ class TestRAGBenchImport:
         assert "timestamp" in result
     
     def test_import_tatqa_corpus(self):
-        """Test importu korpusu TAT-QA"""
+        """TAT-QA corpus import"""
         result = self.ragbench_service.import_corpus("TAT-QA")
         
         assert result["domain"] == "TAT-QA"
@@ -36,7 +36,7 @@ class TestRAGBenchImport:
         assert result["queries_imported"] > 0
     
     def test_import_techqa_corpus(self):
-        """Test importu korpusu TechQA"""
+        """TechQA corpus import"""
         result = self.ragbench_service.import_corpus("TechQA")
         
         assert result["domain"] == "TechQA"
@@ -45,12 +45,12 @@ class TestRAGBenchImport:
         assert result["queries_imported"] > 0
     
     def test_import_unsupported_domain(self):
-        """Test importu nieobsługiwanej domeny"""
-        with pytest.raises(ValueError, match="Nieobsługiwana domena"):
+        """Import of an unsupported domain"""
+        with pytest.raises(ValueError, match="Unsupported domain"):
             self.ragbench_service.import_corpus("UnknownDomain")
     
     def test_corpus_data_structure(self):
-        """Test struktury danych korpusu"""
+        """Corpus data structure"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("FinQA")
         
         assert "documents" in corpus_data
@@ -58,14 +58,14 @@ class TestRAGBenchImport:
         assert len(corpus_data["documents"]) > 0
         assert len(corpus_data["queries"]) > 0
         
-        # Sprawdź strukturę dokumentu
+        # Check the document structure
         doc = corpus_data["documents"][0]
         assert "id" in doc
         assert "title" in doc
         assert "content" in doc
         assert "domain" in doc
         
-        # Sprawdź strukturę zapytania
+        # Check the query structure
         query = corpus_data["queries"][0]
         assert "query_id" in query
         assert "query" in query
@@ -74,14 +74,14 @@ class TestRAGBenchImport:
 
 
 class TestRAGBenchQueries:
-    """Testy zapytań RAGBench"""
+    """RAGBench query tests"""
     
     def setup_method(self):
-        """Przygotowanie testów"""
+        """Test setup"""
         self.ragbench_service = RAGBenchService()
     
     def test_finqa_queries(self):
-        """Test zapytań FinQA"""
+        """FinQA queries"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("FinQA")
         queries = corpus_data["queries"]
         
@@ -94,7 +94,7 @@ class TestRAGBenchQueries:
             assert query["expected_answer"] is not None
     
     def test_tatqa_queries(self):
-        """Test zapytań TAT-QA"""
+        """TAT-QA queries"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("TAT-QA")
         queries = corpus_data["queries"]
         
@@ -107,7 +107,7 @@ class TestRAGBenchQueries:
             assert query["expected_answer"] is not None
     
     def test_techqa_queries(self):
-        """Test zapytań TechQA"""
+        """TechQA queries"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("TechQA")
         queries = corpus_data["queries"]
         
@@ -121,14 +121,14 @@ class TestRAGBenchQueries:
 
 
 class TestRAGBenchDocuments:
-    """Testy dokumentów RAGBench"""
+    """RAGBench document tests"""
     
     def setup_method(self):
-        """Przygotowanie testów"""
+        """Test setup"""
         self.ragbench_service = RAGBenchService()
     
     def test_finqa_documents(self):
-        """Test dokumentów FinQA"""
+        """FinQA documents"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("FinQA")
         documents = corpus_data["documents"]
         
@@ -141,7 +141,7 @@ class TestRAGBenchDocuments:
             assert len(doc["content"]) > 0
     
     def test_tatqa_documents(self):
-        """Test dokumentów TAT-QA"""
+        """TAT-QA documents"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("TAT-QA")
         documents = corpus_data["documents"]
         
@@ -154,7 +154,7 @@ class TestRAGBenchDocuments:
             assert len(doc["content"]) > 0
     
     def test_techqa_documents(self):
-        """Test dokumentów TechQA"""
+        """TechQA documents"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("TechQA")
         documents = corpus_data["documents"]
         
@@ -168,16 +168,16 @@ class TestRAGBenchDocuments:
 
 
 class TestRAGBenchIntegration:
-    """Testy integracji RAGBench z systemem"""
+    """RAGBench integration tests"""
     
     def setup_method(self):
-        """Przygotowanie testów"""
+        """Test setup"""
         self.ragbench_service = RAGBenchService()
     
     @patch('app.services.ragbench_service.get_db')
     def test_document_import_integration(self, mock_get_db):
-        """Test integracji importu dokumentów"""
-        # Mock bazy danych
+        """Document import integration"""
+        # Mock the database
         mock_db = Mock()
         mock_get_db.return_value = mock_db
         
@@ -186,13 +186,13 @@ class TestRAGBenchIntegration:
             mock_service = Mock()
             mock_article_service.return_value = mock_service
             
-            # Mock tworzenia artykułu
+            # Mock article creation
             mock_article = Mock()
             mock_article.id = 1
             mock_article.title = "Test Article"
             mock_service.create_article.return_value = mock_article
             
-            # Mock przetwarzania artykułu
+            # Mock article processing
             mock_service.process_article.return_value = {
                 "status": "indexed",
                 "fragments_created": 5,
@@ -208,11 +208,11 @@ class TestRAGBenchIntegration:
             assert result["facts_created"] > 0
     
     def test_query_import_structure(self):
-        """Test struktury importu zapytań"""
+        """Query import structure"""
         corpus_data = self.ragbench_service._fetch_ragbench_corpus("FinQA")
         queries = corpus_data["queries"]
         
-        # Test importu zapytań
+        # Import the queries
         imported_queries = self.ragbench_service._import_queries(queries)
         
         assert len(imported_queries) == len(queries)
@@ -227,21 +227,21 @@ class TestRAGBenchIntegration:
 
 
 class TestRAGBenchErrorHandling:
-    """Testy obsługi błędów RAGBench"""
+    """RAGBench error handling tests"""
     
     def setup_method(self):
-        """Przygotowanie testów"""
+        """Test setup"""
         self.ragbench_service = RAGBenchService()
     
     def test_import_error_handling(self):
-        """Test obsługi błędów importu"""
-        # Test z nieprawidłową domeną
+        """Import error handling"""
+        # Invalid domain
         with pytest.raises(ValueError):
             self.ragbench_service.import_corpus("InvalidDomain")
     
     def test_corpus_data_validation(self):
-        """Test walidacji danych korpusu"""
-        # Test z pustymi danymi
+        """Corpus data validation"""
+        # Empty data
         empty_corpus = {"documents": [], "queries": []}
         
         # Mock _fetch_ragbench_corpus
@@ -253,8 +253,8 @@ class TestRAGBenchErrorHandling:
             assert result["queries_imported"] == 0
     
     def test_import_partial_failure(self):
-        """Test częściowego niepowodzenia importu"""
-        # Mock częściowego niepowodzenia
+        """Partial import failure"""
+        # Mock a partial failure
         with patch.object(self.ragbench_service, '_import_documents') as mock_import:
             mock_import.side_effect = Exception("Import error")
             

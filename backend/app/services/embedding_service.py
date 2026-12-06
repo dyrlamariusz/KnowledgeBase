@@ -6,12 +6,12 @@ from typing import Iterable, List, Sequence, Optional
 
 import numpy as np
 
-try:  # pragma: no cover - zależność opcjonalna
+try:  # pragma: no cover - optional dependency
     from sentence_transformers import SentenceTransformer  # type: ignore
 except Exception:  # pragma: no cover
     SentenceTransformer = None  # type: ignore
 
-try:  # pragma: no cover - jeśli qdrant nie jest dostępny
+try:  # pragma: no cover - when qdrant is not available
     from qdrant_client import QdrantClient
     from qdrant_client.http import models as qmodels
 except Exception:  # pragma: no cover
@@ -37,7 +37,7 @@ COLLECTION_NAME = "fragments"
 
 
 class EmbeddingService:
-    """Odpowiada za generowanie embeddingów i integrację z różnymi bazami wektorowymi."""
+    """Generates embeddings and integrates with vector databases."""
 
     def __init__(self) -> None:
         self._model = None
@@ -47,17 +47,17 @@ class EmbeddingService:
         self._vector_db_type = settings.VECTOR_DB_TYPE
 
         if SentenceTransformer is None:
-            logger.warning("SentenceTransformer niedostępny – funkcje wektorowe zostaną wyłączone.")
+            logger.warning("SentenceTransformer unavailable - vector features will be disabled.")
             return
 
         try:
             self._model = SentenceTransformer(settings.EMBEDDING_MODEL)
             self._initialize_vector_db()
             self._enabled = True
-            logger.info("EmbeddingService został zainicjalizowany (model: %s, DB: %s)", 
+            logger.info("EmbeddingService initialised (model: %s, DB: %s)", 
                        settings.EMBEDDING_MODEL, self._vector_db_type)
         except Exception as exc:  # pragma: no cover - inicjalizacja best effort
-            logger.warning("Nie udało się zainicjalizować EmbeddingService: %s", exc)
+            logger.warning("Could not initialise EmbeddingService: %s", exc)
             self._model = None
             self._client = None
             self._enabled = False
@@ -110,7 +110,7 @@ class EmbeddingService:
     @property
     def dimension(self) -> int:
         if not self._model:
-            raise RuntimeError("Model embeddingów nie został załadowany")
+            raise RuntimeError("The embedding model was not loaded")
         return int(self._model.get_sentence_embedding_dimension())
 
     def _ensure_collection(self) -> None:
@@ -128,7 +128,7 @@ class EmbeddingService:
 
     def embed_texts(self, texts: Sequence[str]) -> np.ndarray:
         if not self._model:
-            raise RuntimeError("Model embeddingów niedostępny")
+            raise RuntimeError("Embedding model unavailable")
         embeddings = self._model.encode(list(texts), convert_to_numpy=True, show_progress_bar=False)
         if isinstance(embeddings, list):
             embeddings = np.asarray(embeddings)
@@ -184,7 +184,7 @@ class EmbeddingService:
 
     def search(self, text: str, limit: int = 5) -> List[dict]:
         if not self.is_enabled or not self._client or qmodels is None:
-            raise RuntimeError("EmbeddingService jest wyłączony")
+            raise RuntimeError("EmbeddingService is disabled")
         vector = self.embed_texts([text])[0]
         search_result = self._client.query_points(
             collection_name=COLLECTION_NAME,

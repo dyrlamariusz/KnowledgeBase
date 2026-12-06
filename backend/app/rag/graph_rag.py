@@ -16,17 +16,17 @@ from app.services.sql_graph_service import get_sql_graph_service
 
 
 class GraphRAG(RAGPolicy):
-    """Wariant GraphRAG wykorzystujący personalizowane ustawienia."""
+    """GraphRAG policy with per-query configuration."""
 
     def __init__(self, config=None):
         self.config = config or self._get_default_config()
 
     def search(self, query: str, db: Session, limit: Optional[int] = None) -> Dict[str, Any]:
-        """Wyszukiwanie grafowe używając SQL Graph Service"""
+        """Graph retrieval using the SQL graph service"""
         start_time = time.time()
         max_paths = limit or self.config.graph_max_paths
 
-        # Używaj SQL Graph Service
+        # Use the SQL graph service
         try:
             return self._search_sql_graph(query, db, max_paths, start_time)
         except Exception as e:
@@ -37,15 +37,15 @@ class GraphRAG(RAGPolicy):
                 return {
                     'entities': [],
                     'paths': [],
-                    'context': f'Błąd wyszukiwania: {str(e2)}',
+                    'context': f'Search error: {str(e2)}',
                     'metadata': {'source': 'error', 'query_time': time.time() - start_time}
                 }
 
     # Words that carry no entity information in Polish questions.
     _STOPWORDS = {
-        "jaki", "jaka", "jakie", "jest", "jak", "kto", "kim", "czym", "co", "kiedy", "gdzie", "dlaczego",
-        "między", "oraz", "który", "która", "które", "się", "był", "była", "było", "były", "jaką",
-        "związek", "powiązany", "powiązana", "powiązane", "the", "what", "who", "with", "and",
+        "what", "which", "who", "whom", "whose", "when", "where", "why", "how", "is", "are", "was", "were",
+        "the", "and", "with", "between", "from", "that", "this", "there", "does", "did", "have", "has",
+        "relationship", "related", "connection", "connected", "about", "into", "their", "they",
     }
 
     @classmethod
@@ -125,8 +125,8 @@ class GraphRAG(RAGPolicy):
         if entities:
             context_parts.append(f"Znalezione encje: {', '.join(e['name'] for e in entities[:5])}")
         if paths:
-            context_parts.append(f"Znalezione ścieżki: {len(paths)}")
-        context = " | ".join(context_parts) if context_parts else "Brak wyników w grafie"
+            context_parts.append(f"Paths found: {len(paths)}")
+        context = " | ".join(context_parts) if context_parts else "No results in the graph"
 
         elapsed = time.time() - start_time
 
@@ -152,18 +152,18 @@ class GraphRAG(RAGPolicy):
         }
 
     def _search_sql(self, query: str, db: Session, max_paths: int, start_time: float) -> Dict[str, Any]:
-        """Fallback wyszukiwanie w SQL"""
+        """Fallback search in SQL"""
         query_tokens = {token.lower() for token in query.split() if len(token) > 2}
         
         if not query_tokens:
             return {
                 'entities': [],
                 'paths': [],
-                'context': 'Brak tokenów do wyszukiwania',
+                'context': 'No tokens to search for',
                 'metadata': {'source': 'sql_empty', 'query_time': time.time() - start_time}
             }
 
-        # Znajdź encje pasujące do zapytania
+        # Find entities that match the query
         matched_entities = []
         for token in query_tokens:
             entities = db.query(EntityModel).filter(
@@ -174,21 +174,21 @@ class GraphRAG(RAGPolicy):
                 if entity.name not in [e['name'] for e in matched_entities]:
                     matched_entities.append({
                         'name': entity.name,
-                        'type': entity.type or 'Nieznany',
+                        'type': entity.type or 'Unknown',
                         'id': entity.id
                     })
 
         if not matched_entities:
-            # Jeśli nie znaleziono encji, użyj najczęściej występujących
+            # If no entity matched, use the most frequent ones
             top_entities = db.query(EntityModel).limit(5).all()
             for entity in top_entities:
                 matched_entities.append({
                     'name': entity.name,
-                    'type': entity.type or 'Nieznany',
+                    'type': entity.type or 'Unknown',
                     'id': entity.id
                 })
 
-        # Buduj graf adjacency z relacji SQL
+        # Build an adjacency map from the SQL relations
         relations = db.query(RelationModel).all()
         adjacency: Dict[str, List[Tuple[str, str, float]]] = collections.defaultdict(list)
         type_lookup: Dict[str, str] = {}
@@ -203,7 +203,7 @@ class GraphRAG(RAGPolicy):
             type_lookup[source_name] = relation.source_entity.type if relation.source_entity else "Unknown"
             type_lookup[target_name] = relation.target_entity.type if relation.target_entity else "Unknown"
 
-        # Znajdź ścieżki używając BFS
+        # Find paths with BFS
         start_nodes = [entity['name'] for entity in matched_entities]
         paths = self._find_paths(adjacency, start_nodes, self.config.graph_max_depth, max_paths, type_lookup)
 
@@ -212,7 +212,7 @@ class GraphRAG(RAGPolicy):
         for index, path in enumerate(paths, start=1):
             path["rank"] = index
 
-        # Prosta centralność stopniowa i PageRank na podgrafie
+        # Simple degree centrality and PageRank on the subgraph
         deg_c, pr = self._centrality_and_pagerank(adjacency)
         avg_deg = sum(deg_c.values()) / len(deg_c) if deg_c else 0.0
         avg_pr = sum(pr.values()) / len(pr) if pr else 0.0
@@ -237,7 +237,7 @@ class GraphRAG(RAGPolicy):
         max_paths: int,
         type_lookup: Dict[str, str],
     ) -> List[Dict[str, Any]]:
-        """BFS do znajdowania ścieżek w grafie"""
+        """BFS path search in the graph"""
         paths = []
         visited_paths: Set[str] = set()
 
@@ -273,7 +273,7 @@ class GraphRAG(RAGPolicy):
                         continue
                     visited_paths.add(path_key)
 
-                    if len(new_path) > 1:  # Tylko ścieżki z więcej niż jednym węzłem
+                    if len(new_path) > 1:  # Only paths with more than one node
                         score = sum(rel['weight'] for rel in new_relations) / len(new_relations)
                         paths.append({
                             'nodes': [{'name': node, 'type': type_lookup.get(node, 'Nieznany')} for node in new_path],
@@ -294,7 +294,7 @@ class GraphRAG(RAGPolicy):
         for relation in relations:
             s = relation.source_entity.name if relation.source_entity else "Unknown"
             t = relation.target_entity.name if relation.target_entity else "Unknown"
-            # Waga efektywna: bazowa waga + wkład liczby dowodów (jeśli dostępne)
+            # Effective weight: base weight plus the number of supporting facts (if available)
             try:
                 evidence_count = len(getattr(relation, 'evidence_facts', []) or [])
             except Exception:
@@ -334,13 +334,13 @@ class GraphRAG(RAGPolicy):
         return deg_c, pr
 
     def generate_response(self, query: str, context: Any) -> Dict[str, Any]:
-        """Generuj odpowiedź na podstawie kontekstu grafowego"""
+        """Generates an answer from the graph context"""
         start_time = time.perf_counter()
         
         if not context or not context.get('paths'):
             elapsed = time.perf_counter() - start_time
             return {
-                'response': 'Nie znaleziono odpowiednich informacji w grafie wiedzy.',
+                'response': 'No relevant information found in the knowledge graph.',
                 'elapsed_time': round(elapsed, 4),
                 'tokens_used': 15,
                 'model': 'no-graph-data',
@@ -349,19 +349,19 @@ class GraphRAG(RAGPolicy):
                 'sources': []
             }
 
-        # Przygotuj kontekst dla LLM
+        # Prepare the context for the LLM
         graph_context = self._format_graph_context(context)
         
         try:
             llm_service = get_llm_service()
             if llm_service.is_enabled:
                 system = (
-                    "Odpowiadasz wyłącznie na podstawie podanych relacji z grafu wiedzy. "
-                    "Nie dodawaj informacji spoza kontekstu. Odpowiedz po polsku."
+                    "Answer using only the relations from the knowledge graph provided. "
+                    "Do not add information that is not in the context. Answer in English."
                 )
                 prompt = (
-                    f"Pytanie: {query}\n\nKontekst z grafu wiedzy:\n{graph_context}\n\n"
-                    "Odpowiedz zwięźle, odwołując się do konkretnych relacji."
+                    f"Question: {query}\n\nKnowledge graph context:\n{graph_context}\n\n"
+                    "Answer concisely and refer to specific relations."
                 )
                 result = llm_service.generate(
                     prompt=prompt,
@@ -373,7 +373,7 @@ class GraphRAG(RAGPolicy):
 
                 elapsed = time.perf_counter() - start_time
                 return {
-                    'response': result.text or 'Brak odpowiedzi',
+                    'response': result.text or 'No answer',
                     'elapsed_time': round(elapsed, 4),
                     'tokens_used': tokens if isinstance(tokens, int) else 0,
                     'model': result.model,
@@ -384,8 +384,8 @@ class GraphRAG(RAGPolicy):
                     'entities_used': len(context.get('matched_entities', []))
                 }
             else:
-                # Fallback bez LLM
-                paths_summary = f"Znaleziono {len(context.get('paths', []))} ścieżek w grafie wiedzy związanych z zapytaniem '{query}'."
+                # Fallback without the LLM
+                paths_summary = f"Found {len(context.get('paths', []))} paths in the knowledge graph related to '{query}'."
                 elapsed = time.perf_counter() - start_time
                 return {
                     'response': paths_summary,
@@ -398,7 +398,7 @@ class GraphRAG(RAGPolicy):
                 }
         except Exception as e:
             elapsed = time.perf_counter() - start_time
-            error_msg = f'Błąd generowania odpowiedzi: {str(e)}'
+            error_msg = f'Error while generating the answer: {str(e)}'
             return {
                 'response': error_msg,
                 'elapsed_time': round(elapsed, 4),
@@ -410,14 +410,14 @@ class GraphRAG(RAGPolicy):
             }
 
     def _format_graph_context(self, context: Dict[str, Any]) -> str:
-        """Formatuj kontekst grafowy dla LLM"""
+        """Formats the graph context for the LLM"""
         formatted_parts = []
         
-        for i, path in enumerate(context.get('paths', [])[:5], 1):  # Maksymalnie 5 ścieżek
+        for i, path in enumerate(context.get('paths', [])[:5], 1):  # At most 5 paths
             nodes = [node['name'] for node in path.get('nodes', [])]
             relations = path.get('relations', [])
             
-            path_str = f"Ścieżka {i}: {' -> '.join(nodes)}"
+            path_str = f"Path {i}: {' -> '.join(nodes)}"
             if relations:
                 rel_details = []
                 for rel in relations:
@@ -429,7 +429,7 @@ class GraphRAG(RAGPolicy):
         return '\n\n'.join(formatted_parts)
 
     def _extract_sources(self, context: Dict[str, Any]) -> List[str]:
-        """Wyodrębnij źródła z kontekstu"""
+        """Extracts the sources from the context"""
         sources = set()
         for path in context.get('paths', []):
             for node in path.get('nodes', []):
@@ -437,7 +437,7 @@ class GraphRAG(RAGPolicy):
         return list(sources)
 
     def get_justification(self, context: Any) -> Dict[str, Any]:
-        """Zwróć uzasadnienie dla odpowiedzi"""
+        """Returns the justification for the answer"""
         return {
             'method': 'GraphRAG',
             'paths_analyzed': len(context.get('paths', [])) if context else 0,
@@ -445,7 +445,7 @@ class GraphRAG(RAGPolicy):
         }
 
     def get_metrics(self, query: str, response: str, context: Any) -> Dict[str, Any]:
-        """Zwróć metryki dla odpowiedzi"""
+        """Returns the answer metrics"""
         token_count = len(response.split())
         paths = context.get('paths', []) if context else []
         avg_score = sum(p.get('score', 0.0) for p in paths) / len(paths) if paths else 0.0
@@ -465,7 +465,7 @@ class GraphRAG(RAGPolicy):
         }
 
     def _get_default_config(self):
-        """Domyślna konfiguracja GraphRAG"""
+        """Default GraphRAG configuration"""
         class DefaultConfig:
             graph_max_paths = 10
             graph_max_depth = 3
@@ -480,7 +480,7 @@ class GraphRAG(RAGPolicy):
 
 
 def _get_first(m: Dict[str, Any], key: str) -> Optional[Any]:
-    """Pomocnicza: elementMap() może zwracać wartości pojedyncze lub listy."""
+    """Helper: elementMap() may return single values or lists."""
     if key not in m:
         return None
     val = m.get(key)

@@ -9,15 +9,15 @@ from app.services.trace_service import TRACEService
 
 
 class TestRAGBenchTRACEIntegration:
-    """Testy integracji RAGBench z metrykami TRACe"""
+    """RAGBench integration tests with TRACe metrics"""
     
     def setup_method(self):
-        """Przygotowanie testów"""
+        """Test setup"""
         self.ragbench_service = RAGBenchService()
         self.trace_service = TRACEService()
     
     def test_ragbench_query_structure(self):
-        """Test struktury zapytań RAGBench"""
+        """RAGBench query structure"""
         query = RAGBenchQuery(
             query_id="test_1",
             query="What is the capital of Poland?",
@@ -36,7 +36,7 @@ class TestRAGBenchTRACEIntegration:
         assert query.metadata["difficulty"] == "easy"
     
     def test_ragbench_result_structure(self):
-        """Test struktury wyników RAGBench"""
+        """RAGBench result structure"""
         result = RAGBenchResult(
             query_id="test_1",
             strategy="text",
@@ -64,7 +64,7 @@ class TestRAGBenchTRACEIntegration:
         assert result.cost == 0.003
     
     def test_trace_metrics_integration(self):
-        """Test integracji metryk TRACe z RAGBench"""
+        """TRACe metrics integration with RAGBench"""
         query = "What is the capital of Poland?"
         response = "Warsaw is the capital of Poland"
         context = {
@@ -78,19 +78,19 @@ class TestRAGBenchTRACEIntegration:
         # Oblicz metryki TRACe
         metrics = self.trace_service.calculate_metrics(query, response, context, ground_truth)
         
-        # Sprawdź czy wszystkie metryki są obecne
+        # Check that all metrics are present
         assert "relevance" in metrics
         assert "utilization" in metrics
         assert "adherence" in metrics
         assert "completeness" in metrics
         
-        # Sprawdź czy wartości są w odpowiednim zakresie
+        # Check that the values are in range
         for metric, value in metrics.items():
             assert 0.0 <= value <= 1.0
     
     def test_ragbench_evaluation_workflow(self):
-        """Test workflow ewaluacji RAGBench"""
-        # Przygotuj zapytania testowe
+        """RAGBench evaluation workflow"""
+        # Prepare test queries
         queries = [
             RAGBenchQuery(
                 query_id="test_1",
@@ -117,7 +117,7 @@ class TestRAGBenchTRACEIntegration:
             mock_service = Mock()
             mock_search_service.return_value = mock_service
             
-            # Mock wyników wyszukiwania
+            # Mock search results
             mock_service.search.side_effect = [
                 {
                     "response": "Warsaw is the capital of Poland",
@@ -135,7 +135,7 @@ class TestRAGBenchTRACEIntegration:
                 }
             ]
             
-            # Wykonaj ewaluację
+            # Run the evaluation
             results = self.ragbench_service.evaluate_strategy("FinQA", "text", queries)
             
             assert len(results) == 2
@@ -145,8 +145,8 @@ class TestRAGBenchTRACEIntegration:
             assert results[1].strategy == "text"
     
     def test_ragbench_comparison_report(self):
-        """Test generowania raportu porównawczego"""
-        # Przygotuj wyniki testów
+        """Comparison report generation"""
+        # Prepare test results
         results = {
             "FinQA": {
                 "text": [
@@ -191,17 +191,17 @@ class TestRAGBenchTRACEIntegration:
             }
         }
         
-        # Generuj raport
+        # Generate the report
         report = self.ragbench_service.generate_comparison_report(results)
         
-        # Sprawdź strukturę raportu
+        # Check the report structure
         assert "domains" in report
         assert "FinQA" in report["domains"]
         assert "text" in report["domains"]["FinQA"]
         assert "facts" in report["domains"]["FinQA"]
         assert "graph" in report["domains"]["FinQA"]
         
-        # Sprawdź metryki dla każdej strategii
+        # Check the metrics for each strategy
         finqa_stats = report["domains"]["FinQA"]
         
         for strategy in ["text", "facts", "graph"]:
@@ -215,8 +215,8 @@ class TestRAGBenchTRACEIntegration:
             assert "total_queries" in finqa_stats[strategy]
     
     def test_ragbench_metrics_calculation(self):
-        """Test obliczania metryk RAGBench"""
-        # Przygotuj wyniki testów
+        """RAGBench metric calculation"""
+        # Prepare test results
         results = [
             RAGBenchResult(
                 query_id="test_1",
@@ -242,7 +242,7 @@ class TestRAGBenchTRACEIntegration:
             )
         ]
         
-        # Oblicz średnie metryki
+        # Compute average metrics
         avg_metrics = self.ragbench_service._calculate_average_metrics(results)
         
         assert "adherence" in avg_metrics
@@ -252,7 +252,7 @@ class TestRAGBenchTRACEIntegration:
         assert "tokens" in avg_metrics
         assert "cost" in avg_metrics
         
-        # Sprawdź czy średnie są logiczne
+        # Check that the averages make sense
         assert 0.0 <= avg_metrics["adherence"] <= 1.0
         assert 0.0 <= avg_metrics["completeness"] <= 1.0
         assert 0.0 <= avg_metrics["utilization"] <= 1.0
@@ -261,8 +261,8 @@ class TestRAGBenchTRACEIntegration:
         assert avg_metrics["cost"] > 0
     
     def test_ragbench_p95_latency_calculation(self):
-        """Test obliczania 95 percentyla latencji"""
-        # Przygotuj wyniki z różnymi latencjami
+        """95th percentile latency calculation"""
+        # Prepare results with different latencies
         results = [
             RAGBenchResult(
                 query_id="test_1",
@@ -303,11 +303,11 @@ class TestRAGBenchTRACEIntegration:
         p95_latency = self.ragbench_service._calculate_p95_latency(results)
         
         assert p95_latency > 0
-        assert p95_latency >= 2000.0  # P95 powinien być >= 2000ms
+        assert p95_latency >= 2000.0  # P95 should be >= 2000ms
     
     def test_ragbench_recommendations_generation(self):
         """Test generowania rekomendacji"""
-        # Przygotuj statystyki domen
+        # Prepare domain statistics
         domains_stats = {
             "FinQA": {
                 "text": {
@@ -323,20 +323,20 @@ class TestRAGBenchTRACEIntegration:
             }
         }
         
-        # Generuj rekomendacje
+        # Generate recommendations
         recommendations = self.ragbench_service._generate_recommendations(domains_stats)
         
         assert len(recommendations) > 0
         
-        # Sprawdź czy rekomendacje zawierają oczekiwane informacje
+        # Check that the recommendations contain the expected information
         recommendation_text = " ".join(recommendations)
         assert "GraphRAG" in recommendation_text
         assert "adherence" in recommendation_text.lower()
         assert "tokens" in recommendation_text.lower()
     
     def test_ragbench_cost_calculation(self):
-        """Test obliczania kosztów"""
-        # Test kosztów dla różnych strategii
+        """Cost calculation"""
+        # Costs for each strategy
         text_cost = self.ragbench_service._calculate_cost(1000, "text")
         facts_cost = self.ragbench_service._calculate_cost(1000, "facts")
         graph_cost = self.ragbench_service._calculate_cost(1000, "graph")
@@ -345,14 +345,14 @@ class TestRAGBenchTRACEIntegration:
         assert facts_cost > 0
         assert graph_cost > 0
         
-        # Sprawdź czy koszty są w odpowiedniej relacji
-        assert facts_cost < text_cost  # Facts powinien być tańszy
-        assert graph_cost < text_cost  # Graph powinien być tańszy
-        assert graph_cost < facts_cost  # Graph powinien być najtańszy
+        # Check that the costs are ordered as expected
+        assert facts_cost < text_cost  # Facts should be cheaper
+        assert graph_cost < text_cost  # Graph should be cheaper
+        assert graph_cost < facts_cost  # Graph should be the cheapest
     
     def test_ragbench_error_handling(self):
-        """Test obsługi błędów w RAGBench"""
-        # Test z nieprawidłowymi danymi
+        """RAGBench error handling"""
+        # Invalid data
         with patch('app.services.ragbench_service.SearchService') as mock_search_service:
             mock_service = Mock()
             mock_search_service.return_value = mock_service
@@ -370,11 +370,11 @@ class TestRAGBenchTRACEIntegration:
                 )
             ]
             
-            # Wykonaj ewaluację (powinna obsłużyć błąd)
+            # Run the evaluation (should handle the error)
             results = self.ragbench_service.evaluate_strategy("FinQA", "text", queries)
             
-            # Sprawdź czy błąd został obsłużony
-            assert len(results) == 0  # Brak wyników z powodu błędu
+            # Check that the error was handled
+            assert len(results) == 0  # No results because of the error
 
 
 if __name__ == "__main__":

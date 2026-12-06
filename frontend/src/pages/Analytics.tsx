@@ -100,20 +100,20 @@ const Analytics: React.FC = () => {
   const [queryMetrics, setQueryMetrics] = useState<QueryMetrics[]>([]);
 
   useEffect(() => {
-    // W rzeczywistej implementacji, tutaj byłoby pobieranie danych z API
-    // Dla demonstracji używamy przykładowych danych
+    // Sample data for the demo
+    // (a full implementation would load this from the API)
     setTimeout(() => {
-      // Przykładowe metryki systemowe
+      // Sample system metrics
       setSystemMetrics({
         quality: 87,
         performance: 92,
         cost: 78,
       });
 
-      // Przykładowe metryki polityk RAG
+      // Sample RAG policy metrics
       setPolicyMetrics([
         {
-          policy: 'TekstRAG',
+          policy: 'TextRAG',
           quality: 82,
           performance: 95,
           cost: 90,
@@ -123,7 +123,7 @@ const Analytics: React.FC = () => {
           tokenUsage: 450,
         },
         {
-          policy: 'FaktRAG',
+          policy: 'FactRAG',
           quality: 88,
           performance: 87,
           cost: 75,
@@ -133,7 +133,7 @@ const Analytics: React.FC = () => {
           tokenUsage: 520,
         },
         {
-          policy: 'GrafRAG',
+          policy: 'GraphRAG',
           quality: 91,
           performance: 82,
           cost: 68,
@@ -144,7 +144,7 @@ const Analytics: React.FC = () => {
         },
       ]);
 
-      // Przykładowe metryki zapytań
+      // Sample query metrics
       const demoQueryMetrics: QueryMetrics[] = [];
       const today = new Date();
       
@@ -177,7 +177,7 @@ const Analytics: React.FC = () => {
 
   const handleTimeRangeChange = (event: SelectChangeEvent) => {
     setTimeRange(event.target.value);
-    // W rzeczywistej implementacji, tutaj byłoby pobieranie danych dla nowego zakresu czasu
+    // A full implementation would reload data for the new time range
   };
 
   const getFilteredQueryMetrics = () => {
@@ -205,18 +205,18 @@ const Analytics: React.FC = () => {
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">Analityka</Typography>
+        <Typography variant="h4">Analytics</Typography>
         <FormControl variant="outlined" sx={{ minWidth: 120 }}>
-          <InputLabel>Zakres czasu</InputLabel>
+          <InputLabel>Time range</InputLabel>
           <Select
             value={timeRange}
             onChange={handleTimeRangeChange}
-            label="Zakres czasu"
+            label="Time range"
           >
-            <MenuItem value="24h">Ostatnie 24h</MenuItem>
-            <MenuItem value="7d">Ostatnie 7 dni</MenuItem>
-            <MenuItem value="30d">Ostatnie 30 dni</MenuItem>
-            <MenuItem value="90d">Ostatnie 90 dni</MenuItem>
+            <MenuItem value="24h">Last 24h</MenuItem>
+            <MenuItem value="7d">Last 7 days</MenuItem>
+            <MenuItem value="30d">Last 30 days</MenuItem>
+            <MenuItem value="90d">Last 90 days</MenuItem>
           </Select>
         </FormControl>
       </Box>
@@ -229,9 +229,9 @@ const Analytics: React.FC = () => {
           textColor="primary"
           variant="fullWidth"
         >
-          <Tab label="Przegląd" />
-          <Tab label="Porównanie polityk RAG" />
-          <Tab label="Trendy zapytań" />
+          <Tab label="Overview" />
+          <Tab label="RAG policy comparison" />
+          <Tab label="Query trends" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
@@ -239,7 +239,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12} md={4}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Jakość odpowiedzi</Typography>
+                  <Typography variant="h6" gutterBottom>Answer quality</Typography>
                   <Box height={200} display="flex" justifyContent="center" alignItems="center">
                     <Box position="relative" display="inline-flex">
                       <CircularProgress
@@ -266,7 +266,7 @@ const Analytics: React.FC = () => {
                     </Box>
                   </Box>
                   <Typography variant="body2" color="textSecondary" align="center" mt={2}>
-                    Średnia ocena jakości odpowiedzi systemu
+                    Average quality score of the system's answers
                   </Typography>
                 </CardContent>
               </Card>
@@ -275,7 +275,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12} md={4}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Wydajność</Typography>
+                  <Typography variant="h6" gutterBottom>Performance</Typography>
                   <Box height={200} display="flex" justifyContent="center" alignItems="center">
                     <Box position="relative" display="inline-flex">
                       <CircularProgress
@@ -302,7 +302,7 @@ const Analytics: React.FC = () => {
                     </Box>
                   </Box>
                   <Typography variant="body2" color="textSecondary" align="center" mt={2}>
-                    Średni czas odpowiedzi i wykorzystanie zasobów
+                    Average response time and resource usage
                   </Typography>
                 </CardContent>
               </Card>
@@ -311,7 +311,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12} md={4}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Efektywność kosztowa</Typography>
+                  <Typography variant="h6" gutterBottom>Cost efficiency</Typography>
                   <Box height={200} display="flex" justifyContent="center" alignItems="center">
                     <Box position="relative" display="inline-flex">
                       <CircularProgress
@@ -338,7 +338,7 @@ const Analytics: React.FC = () => {
                     </Box>
                   </Box>
                   <Typography variant="body2" color="textSecondary" align="center" mt={2}>
-                    Stosunek jakości do zużycia tokenów
+                    Quality relative to token usage
                   </Typography>
                 </CardContent>
               </Card>
@@ -347,15 +347,15 @@ const Analytics: React.FC = () => {
             <Grid item xs={12}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Wykorzystanie polityk RAG</Typography>
+                  <Typography variant="h6" gutterBottom>RAG policy usage</Typography>
                   <Box height={300}>
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
                           data={[
-                            { name: 'TekstRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.text, 0) },
-                            { name: 'FaktRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.fact, 0) },
-                            { name: 'GrafRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.graph, 0) },
+                            { name: 'TextRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.text, 0) },
+                            { name: 'FactRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.fact, 0) },
+                            { name: 'GraphRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.graph, 0) },
                           ]}
                           cx="50%"
                           cy="50%"
@@ -366,9 +366,9 @@ const Analytics: React.FC = () => {
                           dataKey="value"
                         >
                           {[
-                            { name: 'TekstRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.text, 0) },
-                            { name: 'FaktRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.fact, 0) },
-                            { name: 'GrafRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.graph, 0) },
+                            { name: 'TextRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.text, 0) },
+                            { name: 'FactRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.fact, 0) },
+                            { name: 'GraphRAG', value: getFilteredQueryMetrics().reduce((sum, day) => sum + day.policies.graph, 0) },
                           ].map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
@@ -385,7 +385,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Aktywność zapytań</Typography>
+                  <Typography variant="h6" gutterBottom>Query activity</Typography>
                   <Box height={300}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
@@ -397,7 +397,7 @@ const Analytics: React.FC = () => {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Line type="monotone" dataKey="count" stroke="#8884d8" name="Liczba zapytań" />
+                        <Line type="monotone" dataKey="count" stroke="#8884d8" name="Number of queries" />
                       </LineChart>
                     </ResponsiveContainer>
                   </Box>
@@ -412,16 +412,16 @@ const Analytics: React.FC = () => {
             <Grid item xs={12}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Porównanie polityk RAG</Typography>
+                  <Typography variant="h6" gutterBottom>RAG policy comparison</Typography>
                   <Box height={400}>
                     <ResponsiveContainer width="100%" height="100%">
                       <RadarChart cx="50%" cy="50%" outerRadius="80%" data={policyMetrics}>
                         <PolarGrid />
                         <PolarAngleAxis dataKey="policy" />
                         <PolarRadiusAxis angle={30} domain={[0, 100]} />
-                        <Radar name="Jakość" dataKey="quality" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
-                        <Radar name="Wydajność" dataKey="performance" stroke="#82ca9d" fill="#82ca9d" fillOpacity={0.6} />
-                        <Radar name="Efektywność kosztowa" dataKey="cost" stroke="#ffc658" fill="#ffc658" fillOpacity={0.6} />
+                        <Radar name="Quality" dataKey="quality" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
+                        <Radar name="Performance" dataKey="performance" stroke="#82ca9d" fill="#82ca9d" fillOpacity={0.6} />
+                        <Radar name="Cost efficiency" dataKey="cost" stroke="#ffc658" fill="#ffc658" fillOpacity={0.6} />
                         <Legend />
                       </RadarChart>
                     </ResponsiveContainer>
@@ -433,7 +433,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12} md={6}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Dokładność i trafność</Typography>
+                  <Typography variant="h6" gutterBottom>Accuracy and relevance</Typography>
                   <Box height={300}>
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
@@ -445,8 +445,8 @@ const Analytics: React.FC = () => {
                         <YAxis domain={[0, 100]} />
                         <Tooltip />
                         <Legend />
-                        <Bar dataKey="accuracy" name="Dokładność" fill="#8884d8" />
-                        <Bar dataKey="relevance" name="Trafność" fill="#82ca9d" />
+                        <Bar dataKey="accuracy" name="Accuracy" fill="#8884d8" />
+                        <Bar dataKey="relevance" name="Relevance" fill="#82ca9d" />
                       </BarChart>
                     </ResponsiveContainer>
                   </Box>
@@ -457,7 +457,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12} md={6}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Opóźnienie i zużycie tokenów</Typography>
+                  <Typography variant="h6" gutterBottom>Latency and token usage</Typography>
                   <Box height={300}>
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
@@ -470,8 +470,8 @@ const Analytics: React.FC = () => {
                         <YAxis yAxisId="right" orientation="right" stroke="#82ca9d" />
                         <Tooltip />
                         <Legend />
-                        <Bar yAxisId="left" dataKey="latency" name="Opóźnienie (ms)" fill="#8884d8" />
-                        <Bar yAxisId="right" dataKey="tokenUsage" name="Zużycie tokenów" fill="#82ca9d" />
+                        <Bar yAxisId="left" dataKey="latency" name="Latency (ms)" fill="#8884d8" />
+                        <Bar yAxisId="right" dataKey="tokenUsage" name="Token usage" fill="#82ca9d" />
                       </BarChart>
                     </ResponsiveContainer>
                   </Box>
@@ -486,7 +486,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Trendy zapytań w czasie</Typography>
+                  <Typography variant="h6" gutterBottom>Query trends over time</Typography>
                   <Box height={400}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
@@ -498,7 +498,7 @@ const Analytics: React.FC = () => {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Line type="monotone" dataKey="count" name="Liczba zapytań" stroke="#8884d8" activeDot={{ r: 8 }} />
+                        <Line type="monotone" dataKey="count" name="Number of queries" stroke="#8884d8" activeDot={{ r: 8 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </Box>
@@ -509,7 +509,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Wykorzystanie polityk RAG w czasie</Typography>
+                  <Typography variant="h6" gutterBottom>RAG policy usage over time</Typography>
                   <Box height={400}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
@@ -521,9 +521,9 @@ const Analytics: React.FC = () => {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Line type="monotone" dataKey="policies.text" name="TekstRAG" stroke="#8884d8" />
-                        <Line type="monotone" dataKey="policies.fact" name="FaktRAG" stroke="#82ca9d" />
-                        <Line type="monotone" dataKey="policies.graph" name="GrafRAG" stroke="#ffc658" />
+                        <Line type="monotone" dataKey="policies.text" name="TextRAG" stroke="#8884d8" />
+                        <Line type="monotone" dataKey="policies.fact" name="FactRAG" stroke="#82ca9d" />
+                        <Line type="monotone" dataKey="policies.graph" name="GraphRAG" stroke="#ffc658" />
                       </LineChart>
                     </ResponsiveContainer>
                   </Box>
@@ -534,7 +534,7 @@ const Analytics: React.FC = () => {
             <Grid item xs={12}>
               <Card>
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>Średnie opóźnienie i zużycie tokenów</Typography>
+                  <Typography variant="h6" gutterBottom>Average latency and token usage</Typography>
                   <Box height={400}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
@@ -547,8 +547,8 @@ const Analytics: React.FC = () => {
                         <YAxis yAxisId="right" orientation="right" stroke="#82ca9d" />
                         <Tooltip />
                         <Legend />
-                        <Line yAxisId="left" type="monotone" dataKey="avgLatency" name="Średnie opóźnienie (ms)" stroke="#8884d8" />
-                        <Line yAxisId="right" type="monotone" dataKey="avgTokens" name="Średnie zużycie tokenów" stroke="#82ca9d" />
+                        <Line yAxisId="left" type="monotone" dataKey="avgLatency" name="Average latency (ms)" stroke="#8884d8" />
+                        <Line yAxisId="right" type="monotone" dataKey="avgTokens" name="Average token usage" stroke="#82ca9d" />
                       </LineChart>
                     </ResponsiveContainer>
                   </Box>

@@ -158,18 +158,18 @@ const ArticleDetail: React.FC = () => {
   };
 
   const handleSaveFragment = (): void => {
-    // W rzeczywistej implementacji, tutaj byłoby zapisywanie do API
-    // Dla demonstracji aktualizujemy lokalny stan
+    // A full implementation would save this through the API
+    // Demo: update the local state
 
     if (selectedFragment) {
-      // Aktualizacja istniejącego fragmentu
+      // Update an existing fragment
       setFragments(fragments.map(fragment =>
         fragment.id === selectedFragment.id
           ? { ...fragment, content: newFragment.content }
           : fragment
       ));
     } else {
-      // Dodanie nowego fragmentu
+      // Add a new fragment
       const newId = Math.max(...fragments.map(f => f.id), 0) + 1;
       const newPosition = fragments.length > 0 ? Math.max(...fragments.map(f => f.position)) + 1 : 1;
       
@@ -187,7 +187,7 @@ const ArticleDetail: React.FC = () => {
         },
       ]);
 
-      // Aktualizacja licznika fragmentów w artykule
+      // Update the article's fragment count
       if (article) {
         setArticle({
           ...article,
@@ -200,11 +200,11 @@ const ArticleDetail: React.FC = () => {
   };
 
   const handleDeleteFragment = (fragmentId: number) => {
-    // W rzeczywistej implementacji, tutaj byłoby usuwanie przez API
-    // Dla demonstracji aktualizujemy lokalny stan
+    // A full implementation would delete this through the API
+    // Demo: update the local state
     setFragments(fragments.filter(fragment => fragment.id !== fragmentId));
     
-    // Aktualizacja licznika fragmentów w artykule
+    // Update the article's fragment count
     if (article) {
       setArticle({
         ...article,
@@ -224,7 +224,7 @@ const ArticleDetail: React.FC = () => {
       setIndexingStatus('success');
       setShowIndexingSuccess(true);
       
-      // Aktualizacja statusu indeksowania dla artykułu i fragmentów
+      // Update indexing status for the article and its fragments
       setArticle({
         ...article,
         indexed: true
@@ -235,12 +235,12 @@ const ArticleDetail: React.FC = () => {
         indexed: true
       })));
       
-      // Ukryj komunikat o sukcesie po 3 sekundach
+      // Hide the success message after 3 seconds
       setTimeout(() => {
         setShowIndexingSuccess(false);
       }, 3000);
     } catch (error) {
-      console.error('Błąd podczas indeksowania:', error);
+      console.error('Error while indexing:', error);
       setIndexingStatus('error');
       setTimeout(() => {
         setIndexingStatus('idle');
@@ -251,19 +251,19 @@ const ArticleDetail: React.FC = () => {
   const handleExtractFacts = () => {
     setIndexingStatus('extracting');
     
-    // Symulacja procesu ekstrakcji faktów
+    // Simulated fact extraction
     setTimeout(() => {
       setIndexingStatus('success');
       setShowIndexingSuccess(true);
       
-      // Aktualizacja statusu ekstrakcji faktów dla fragmentów
+      // Update fact extraction status for the fragments
       setFragments(fragments.map(fragment => ({
         ...fragment,
         facts_extracted: true,
         fact_count: fragment.fact_count > 0 ? fragment.fact_count : Math.floor(Math.random() * 5) + 1
       })));
       
-      // Ukryj komunikat o sukcesie po 3 sekundach
+      // Hide the success message after 3 seconds
       setTimeout(() => {
         setShowIndexingSuccess(false);
       }, 3000);
@@ -281,14 +281,14 @@ const ArticleDetail: React.FC = () => {
   if (!article) {
     return (
       <Box>
-        <Typography variant="h5" color="error">Artykuł nie został znaleziony</Typography>
+        <Typography variant="h5" color="error">Article not found</Typography>
         <Button
           variant="contained"
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate('/articles')}
           sx={{ mt: 2 }}
         >
-          Powrót do listy artykułów
+          Back to the article list
         </Button>
       </Box>
     );
@@ -305,7 +305,7 @@ const ArticleDetail: React.FC = () => {
 
       <Box mb={3}>
         <Typography variant="subtitle1" color="textSecondary">
-          {article.source ? `Źródło: ${article.source}` : null}
+          {article.source ? `Source: ${article.source}` : null}
         </Typography>
         <Box display="flex" alignItems="center" mt={1}>
           <Typography variant="body2" sx={{ mr: 2 }}>
@@ -313,24 +313,24 @@ const ArticleDetail: React.FC = () => {
             <Chip
               label={article.status}
               color={
-                article.status === 'aktywny' ? 'success' :
-                article.status === 'oczekujący' ? 'warning' : 'default'
+                article.status === 'active' || article.status === 'indexed' ? 'success' :
+                article.status === 'pending' ? 'warning' : 'default'
               }
               size="small"
               sx={{ ml: 1 }}
             />
           </Typography>
           <Typography variant="body2" sx={{ mr: 2 }}>
-            Zindeksowany: 
+            Indexed: 
             <Chip
-              label={article.indexed ? 'Tak' : 'Nie'}
+              label={article.indexed ? 'Yes' : 'No'}
               color={article.indexed ? 'primary' : 'default'}
               size="small"
               sx={{ ml: 1 }}
             />
           </Typography>
           <Typography variant="body2">
-            Tagi: 
+            Tags: 
             {article.tags.map((tag) => (
               <Chip
                 key={typeof tag === 'string' ? tag : tag.id}
@@ -345,22 +345,22 @@ const ArticleDetail: React.FC = () => {
 
       {showIndexingSuccess && (
         <Alert severity="success" sx={{ mb: 3 }}>
-          {indexingStatus === 'success' && 'Operacja zakończona pomyślnie!'}
+          {indexingStatus === 'success' && 'Operation completed successfully!'}
         </Alert>
       )}
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         <Tabs value={tabValue} onChange={handleTabChange}>
-          <Tab label="Fragmenty" />
-          <Tab label="Fakty" />
-          <Tab label="Encje" />
+          <Tab label="Fragments" />
+          <Tab label="Facts" />
+          <Tab label="Entities" />
         </Tabs>
       </Box>
 
       {tabValue === 0 && (
         <>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-            <Typography variant="h6">Fragmenty tekstu ({fragments.length})</Typography>
+            <Typography variant="h6">Text fragments ({fragments.length})</Typography>
             <Box>
               <Button
                 variant="outlined"
@@ -372,9 +372,9 @@ const ArticleDetail: React.FC = () => {
                 {indexingStatus === 'indexing' ? (
                   <>
                     <CircularProgress size={20} sx={{ mr: 1 }} />
-                    Indeksowanie...
+                    Indexing...
                   </>
-                ) : 'Indeksuj'}
+                ) : 'Index'}
               </Button>
               <Button
                 variant="outlined"
@@ -386,9 +386,9 @@ const ArticleDetail: React.FC = () => {
                 {indexingStatus === 'extracting' ? (
                   <>
                     <CircularProgress size={20} sx={{ mr: 1 }} />
-                    Ekstrakcja faktów...
+                    Extracting facts...
                   </>
-                ) : 'Ekstrahuj fakty'}
+                ) : 'Extract facts'}
               </Button>
               <Button
                 variant="contained"
@@ -396,7 +396,7 @@ const ArticleDetail: React.FC = () => {
                 startIcon={<AddIcon />}
                 onClick={() => handleOpenDialog()}
               >
-                Dodaj fragment
+                Add fragment
               </Button>
             </Box>
           </Box>
@@ -404,7 +404,7 @@ const ArticleDetail: React.FC = () => {
           {fragments.length === 0 ? (
             <Paper sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body1" color="textSecondary">
-                Brak fragmentów dla tego artykułu. Dodaj pierwszy fragment.
+                No fragments for this article yet. Add the first one.
               </Typography>
               <Button
                 variant="contained"
@@ -413,7 +413,7 @@ const ArticleDetail: React.FC = () => {
                 onClick={() => handleOpenDialog()}
                 sx={{ mt: 2 }}
               >
-                Dodaj fragment
+                Add fragment
               </Button>
             </Paper>
           ) : (
@@ -439,20 +439,20 @@ const ArticleDetail: React.FC = () => {
                   <Box display="flex" justifyContent="space-between" alignItems="center">
                     <Box>
                       <Chip
-                        label={fragment.indexed ? 'Zindeksowany' : 'Niezindeksowany'}
+                        label={fragment.indexed ? 'Indexed' : 'Not indexed'}
                         color={fragment.indexed ? 'primary' : 'default'}
                         size="small"
                         sx={{ mr: 1 }}
                       />
                       <Chip
-                        label={fragment.facts_extracted ? `Fakty: ${fragment.fact_count}` : 'Brak faktów'}
+                        label={fragment.facts_extracted ? `Facts: ${fragment.fact_count}` : 'No facts'}
                         color={fragment.facts_extracted ? 'success' : 'default'}
                         size="small"
                       />
                     </Box>
                     {fragment.created_at && (
                       <Typography variant="caption" color="textSecondary">
-                        Utworzono: {new Date(fragment.created_at).toLocaleString()}
+                        Created: {new Date(fragment.created_at).toLocaleString()}
                       </Typography>
                     )}
                   </Box>
@@ -465,16 +465,16 @@ const ArticleDetail: React.FC = () => {
 
       {tabValue === 1 && (
         <Box>
-          <Typography variant="h6" mb={3}>Fakty wyekstrahowane z artykułu ({facts.length})</Typography>
+          <Typography variant="h6" mb={3}>Facts extracted from the article ({facts.length})</Typography>
           {facts.length ? (
             <TableContainer component={Paper}>
               <Table>
                 <TableHead>
                   <TableRow>
                     <TableCell>ID</TableCell>
-                    <TableCell>Fakt</TableCell>
+                    <TableCell>Fact</TableCell>
                     <TableCell>Fragment</TableCell>
-                    <TableCell>Pewność</TableCell>
+                    <TableCell>Confidence</TableCell>
                     <TableCell>Status</TableCell>
                   </TableRow>
                 </TableHead>
@@ -494,7 +494,7 @@ const ArticleDetail: React.FC = () => {
           ) : (
             <Paper sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body1" color="textSecondary">
-                Brak faktów. Użyj przycisku "Ekstrahuj fakty" w zakładce Fragmenty.
+                No facts. Use the "Extract facts" button on the Fragments tab.
               </Typography>
             </Paper>
           )}
@@ -503,15 +503,15 @@ const ArticleDetail: React.FC = () => {
 
       {tabValue === 2 && (
         <Box>
-          <Typography variant="h6" mb={3}>Encje występujące w artykule ({entities.length})</Typography>
+          <Typography variant="h6" mb={3}>Entities in the article ({entities.length})</Typography>
           {entities.length ? (
             <TableContainer component={Paper}>
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Encja</TableCell>
-                    <TableCell>Typ</TableCell>
-                    <TableCell>Wystąpienia</TableCell>
+                    <TableCell>Entity</TableCell>
+                    <TableCell>Type</TableCell>
+                    <TableCell>Occurrences</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -528,7 +528,7 @@ const ArticleDetail: React.FC = () => {
           ) : (
             <Paper sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body1" color="textSecondary">
-                Brak zidentyfikowanych encji. Użyj przycisku "Ekstrahuj fakty" w zakładce Fragmenty.
+                No entities found. Use the "Extract facts" button on the Fragments tab.
               </Typography>
             </Paper>
           )}
@@ -537,13 +537,13 @@ const ArticleDetail: React.FC = () => {
 
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>
         <DialogTitle>
-          {selectedFragment ? 'Edytuj fragment' : 'Dodaj nowy fragment'}
+          {selectedFragment ? 'Edit fragment' : 'Add new fragment'}
         </DialogTitle>
         <DialogContent>
           <TextField
             autoFocus
             margin="dense"
-            label="Treść fragmentu"
+            label="Fragment text"
             multiline
             rows={6}
             fullWidth
@@ -554,7 +554,7 @@ const ArticleDetail: React.FC = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Anuluj</Button>
+          <Button onClick={handleCloseDialog}>Cancel</Button>
           <Button
             onClick={handleSaveFragment}
             variant="contained"
@@ -562,7 +562,7 @@ const ArticleDetail: React.FC = () => {
             disabled={!newFragment.content.trim()}
             startIcon={<SaveIcon />}
           >
-            Zapisz
+            Save
           </Button>
         </DialogActions>
       </Dialog>

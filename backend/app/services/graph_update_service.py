@@ -1,6 +1,6 @@
 """
-Graph Update Service - aktualizacja grafu wiedzy
-Wykorzystuje NER + relacje + JanusGraph
+Graph Update Service - updates the knowledge graph
+Uses NER + relations + JanusGraph
 """
 
 import logging
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class Entity:
-    """Reprezentuje encję w grafie"""
+    """An entity in the graph"""
     name: str
     entity_type: str
     aliases: List[str]
@@ -34,7 +34,7 @@ class Entity:
 
 @dataclass
 class Relation:
-    """Reprezentuje relację w grafie"""
+    """A relation in the graph"""
     source_entity: str
     target_entity: str
     relation_type: str
@@ -44,7 +44,7 @@ class Relation:
 
 
 class GraphUpdateService:
-    """Serwis do aktualizacji grafu wiedzy"""
+    """Service that updates the knowledge graph"""
     
     def __init__(self, db_session=None):
         self._nlp = None
@@ -68,10 +68,10 @@ class GraphUpdateService:
             "ORDINAL": "Ordinal"
         }
         
-        # Spróbuj załadować model spaCy - jeśli nie ma, włącz tryb bez spaCy
+        # Try to load a spaCy model; without one, run in no-spaCy mode
         if spacy is not None:
             try:
-                # Spróbuj różne modele spaCy
+                # Try several spaCy models
                 for model_name in ["en_core_web_sm", "pl_core_news_sm", "en_core_web_md"]:
                     try:
                         self._nlp = spacy.load(model_name)
@@ -83,7 +83,7 @@ class GraphUpdateService:
                 if self._nlp is None:
                     logger.warning("No spaCy model found - using fallback mode")
                     
-                # Włącz serwis niezależnie od dostępności spaCy
+                # Enable the service whether or not spaCy is available
                 self._enabled = True
                 
             except Exception as e:
@@ -94,7 +94,7 @@ class GraphUpdateService:
             self._enabled = True
     
     def set_db_session(self, db_session):
-        """Ustawia sesję bazy danych"""
+        """Sets the database session"""
         self._db_session = db_session
         if db_session:
             self._graph_service = get_sql_graph_service(db_session)
@@ -107,13 +107,13 @@ class GraphUpdateService:
     
     def update_graph_from_facts(self, facts: List[Fact]) -> Dict[str, Any]:
         """
-        Aktualizuje graf wiedzy na podstawie faktów
+        Updates the knowledge graph from facts
         
         Args:
-            facts: Lista faktów do przetworzenia
+            facts: List of facts to process
             
         Returns:
-            Statystyki aktualizacji grafu
+            Graph update statistics
         """
         if not self.is_enabled:
             return {"error": "Graph update service not available"}
@@ -126,13 +126,13 @@ class GraphUpdateService:
         }
         
         try:
-            # Ekstraktuj encje z faktów
+            # Extract entities from the facts
             entities = self._extract_entities_from_facts(facts)
             
-            # Ekstraktuj relacje z faktów
+            # Extract relations from the facts
             relations = self._extract_relations_from_facts(facts)
             
-            # Aktualizuj graf
+            # Update the graph
             for entity in entities:
                 try:
                     self._upsert_entity(entity)
@@ -158,13 +158,13 @@ class GraphUpdateService:
         return stats
     
     def _extract_entities_from_facts(self, facts: List[Fact]) -> List[Entity]:
-        """Ekstraktuje encje z faktów"""
+        """Extracts entities from facts"""
         entities = []
         seen_entities = set()
         
         for fact in facts:
             if hasattr(fact, 'entities') and fact.entities:
-                # Jeśli fakt ma już wyekstraktowane encje
+                # The fact already has extracted entities
                 for entity_model in fact.entities:
                     if entity_model.name not in seen_entities:
                         entity_type = entity_model.type or self._determine_entity_type(entity_model.name, fact)
@@ -183,9 +183,9 @@ class GraphUpdateService:
                         entities.append(entity)
                         seen_entities.add(entity_model.name)
             else:
-                # Fallback: ekstraktuj encje z treści faktu
+                # Fallback: extract entities from the fact text
                 if self._nlp:
-                    # Użyj spaCy jeśli dostępne
+                    # Use spaCy when available
                     doc = self._nlp(fact.content)
                     for ent in doc.ents:
                         if ent.text not in seen_entities:
@@ -194,7 +194,7 @@ class GraphUpdateService:
                                 name=ent.text,
                                 entity_type=entity_type,
                                 aliases=[],
-                                confidence=fact.confidence * 0.8,  # Niższa pewność dla auto-ekstraktowanych
+                                confidence=fact.confidence * 0.8,  # Lower confidence for auto-extracted entities
                                 source_fragment_id=fact.source_fragment_id,
                                 metadata={
                                     "extraction_method": "spacy",
@@ -206,7 +206,7 @@ class GraphUpdateService:
                             entities.append(entity)
                             seen_entities.add(ent.text)
                 else:
-                    # Fallback bez spaCy - prosta ekstrakcja słów kluczowych
+                    # Fallback without spaCy - simple keyword extraction
                     words = fact.content.split()
                     for word in words:
                         if (len(word) > 3 and 
@@ -219,7 +219,7 @@ class GraphUpdateService:
                                 name=word,
                                 entity_type=entity_type,
                                 aliases=[],
-                                confidence=fact.confidence * 0.6,  # Jeszcze niższa pewność
+                                confidence=fact.confidence * 0.6,  # Even lower confidence
                                 source_fragment_id=fact.source_fragment_id,
                                 metadata={
                                     "extraction_method": "fallback",
@@ -233,16 +233,16 @@ class GraphUpdateService:
         return entities
     
     def _extract_relations_from_facts(self, facts: List[Fact]) -> List[Relation]:
-        """Ekstraktuje relacje z faktów"""
+        """Extracts relations from facts"""
         relations = []
         
         for fact in facts:
-            # Sprawdź czy fakt ma co najmniej 2 powiązane encje
+            # Check that the fact has at least 2 related entities
             if hasattr(fact, 'entities') and len(fact.entities) >= 2:
                 source_entity = fact.entities[0].name
                 target_entity = fact.entities[1].name
                 
-                # Określ typ relacji na podstawie treści faktu
+                # Pick the relation type from the fact text
                 relation_type = self._determine_relation_type(fact.content)
                 
                 relation = Relation(
@@ -262,15 +262,15 @@ class GraphUpdateService:
         return relations
     
     def _determine_entity_type(self, entity_text: str, fact: Fact) -> str:
-        """Określa typ encji na podstawie kontekstu"""
-        # Użyj spaCy do analizy encji
+        """Determines the entity type from context"""
+        # Use spaCy to analyse the entity
         if self._nlp:
             doc = self._nlp(entity_text)
             if doc.ents:
                 spacy_label = doc.ents[0].label_
                 return self._entity_types.get(spacy_label, "Unknown")
         
-        # Heurystyki na podstawie zawartości
+        # Heuristics based on the content
         if any(word in entity_text.lower() for word in ["company", "corp", "inc", "ltd"]):
             return "Organization"
         elif any(word in entity_text.lower() for word in ["mr", "ms", "dr", "prof"]):
@@ -285,87 +285,87 @@ class GraphUpdateService:
         return "Unknown"
     
     def _determine_relation_type(self, fact_content: str) -> str:
-        """Określa typ relacji na podstawie treści faktu - rozszerzona wersja"""
+        """Determines the relation type from the fact text"""
         content_lower = fact_content.lower()
         
-        # Relacje tożsamości i klasyfikacji
-        if any(word in content_lower for word in ["is a", "was a", "are a", "were a", "jest", "była", "są", "były"]):
+        # Identity and classification
+        if any(word in content_lower for word in ["is a", "was a", "are a", "were a", "is an", "was an"]):
             return "IS_A"
         
-        # Relacje posiadania
-        if any(word in content_lower for word in ["has", "have", "had", "ma", "mają", "miał", "posiada", "owns", "possesses"]):
+        # Possession
+        if any(word in content_lower for word in ["has", "have", "had", "owns", "possesses"]):
             return "HAS"
         
-        # Relacje zawierania
-        if any(word in content_lower for word in ["contains", "includes", "zawiera", "obejmuje", "comprises"]):
+        # Containment
+        if any(word in content_lower for word in ["contains", "includes", "comprises"]):
             return "CONTAINS"
         
-        # Relacje przynależności
-        if any(word in content_lower for word in ["belongs to", "is part of", "is member of", "należy do", "jest częścią", "jest członkiem"]):
+        # Membership
+        if any(word in content_lower for word in ["belongs to", "is part of", "is member of", "is a member of"]):
             return "BELONGS_TO"
         
-        # Relacje lokalizacji
-        if any(word in content_lower for word in ["located", "situated", "found in", "znajduje się", "jest położony", "mieści się"]):
+        # Location
+        if any(word in content_lower for word in ["located", "situated", "found in", "lies in"]):
             return "LOCATED_IN"
         
-        # Relacje zawodowe i funkcjonalne
-        if any(word in content_lower for word in ["works for", "employed by", "serves as", "pracuje dla", "zatrudniony", "pełni funkcję"]):
+        # Work and roles
+        if any(word in content_lower for word in ["works for", "employed by", "serves as"]):
             return "WORKS_FOR"
         
-        # Relacje przyczynowo-skutkowe
-        if any(word in content_lower for word in ["causes", "leads to", "results in", "triggers", "powoduje", "prowadzi do", "skutkuje", "wywołuje"]):
+        # Cause and effect
+        if any(word in content_lower for word in ["causes", "leads to", "results in", "triggers"]):
             return "CAUSES"
         
-        # Relacje czasowe
-        if any(word in content_lower for word in ["occurred in", "happened in", "took place in", "miało miejsce", "wydarzyło się", "odbyło się"]):
+        # Time
+        if any(word in content_lower for word in ["occurred in", "happened in", "took place in"]):
             return "OCCURRED_IN"
         
-        # Relacje tworzenia i autorstwa
-        if any(word in content_lower for word in ["created", "developed", "invented", "founded", "established", "stworzył", "opracował", "wynalazł", "założył"]):
+        # Creation and authorship
+        if any(word in content_lower for word in ["created", "developed", "invented", "founded", "established"]):
             return "CREATED"
         
-        # Relacje wykorzystania
-        if any(word in content_lower for word in ["uses", "utilizes", "employs", "applies", "wykorzystuje", "używa", "stosuje"]):
+        # Use
+        if any(word in content_lower for word in ["uses", "utilizes", "employs", "applies"]):
             return "USES"
         
-        # Relacje podobieństwa
-        if any(word in content_lower for word in ["similar to", "resembles", "is like", "podobny do", "przypomina", "jest jak"]):
+        # Similarity
+        if any(word in content_lower for word in ["similar to", "resembles", "is like"]):
             return "SIMILAR_TO"
         
-        # Relacje hierarchiczne i bazowania
-        if any(word in content_lower for word in ["based on", "derives from", "extends", "bazuje na", "wywodzi się", "rozszerza"]):
+        # Hierarchy and derivation
+        if any(word in content_lower for word in ["based on", "derives from", "extends"]):
             return "BASED_ON"
         
-        # Relacje przeciwstawienia
-        if any(word in content_lower for word in ["differs from", "unlike", "opposite to", "różni się od", "w przeciwieństwie do", "przeciwny do"]):
+        # Contrast
+        if any(word in content_lower for word in ["differs from", "unlike", "opposite to"]):
             return "DIFFERS_FROM"
         
-        # Relacje współpracy
-        if any(word in content_lower for word in ["collaborates with", "partners with", "współpracuje z", "partneruje z"]):
+        # Collaboration
+        if any(word in content_lower for word in ["collaborates with", "partners with"]):
             return "COLLABORATES_WITH"
         
-        # Relacje wpływu
-        if any(word in content_lower for word in ["influences", "affects", "impacts", "wpływa na", "oddziałuje na"]):
+        # Influence
+        if any(word in content_lower for word in ["influences", "affects", "impacts"]):
             return "INFLUENCES"
         
-        # Relacje następstwa
-        if any(word in content_lower for word in ["follows", "succeeds", "comes after", "następuje po", "przychodzi po"]):
+        # Succession
+        if any(word in content_lower for word in ["follows", "succeeds", "comes after"]):
             return "FOLLOWS"
         
-        # Relacje poprzedzania
-        if any(word in content_lower for word in ["precedes", "comes before", "poprzedza", "przychodzi przed"]):
+        # Precedence
+        if any(word in content_lower for word in ["precedes", "comes before"]):
             return "PRECEDES"
         
-        # Domyślny typ relacji
+        # Default relation type
         return "RELATES_TO"
     
     def _upsert_entity(self, entity: Entity) -> str:
-        """Dodaje lub aktualizuje encję w grafie"""
+        """Adds or updates an entity in the graph"""
         if not self._graph_service:
             logger.error("Graph service not available")
             return None
             
-        # Użyj SQL graph service
+        # Use the SQL graph service
         entity_id = self._graph_service.upsert_entity(
             name=entity.name,
             entity_type=entity.entity_type,
@@ -374,27 +374,27 @@ class GraphUpdateService:
         return entity_id
     
     def _upsert_relation(self, relation: Relation) -> str:
-        """Dodaje lub aktualizuje relację w grafie"""
+        """Adds or updates a relation in the graph"""
         if not self._graph_service:
             logger.error("Graph service not available")
             return None
             
-        # Najpierw znajdź lub utwórz encje źródłową i docelową
+        # Find or create the source and target entities first
         source_id = self._graph_service.upsert_entity(
             name=relation.source_entity,
-            entity_type="Unknown"  # Domyślny typ jeśli nie znamy
+            entity_type="Unknown"  # Default type when unknown
         )
         
         target_id = self._graph_service.upsert_entity(
             name=relation.target_entity,
-            entity_type="Unknown"  # Domyślny typ jeśli nie znamy
+            entity_type="Unknown"  # Default type when unknown
         )
         
         if not source_id or not target_id:
             logger.error(f"Failed to create entities for relation {relation.source_entity} -> {relation.target_entity}")
             return None
         
-        # Utwórz relację
+        # Create the relation
         success = self._graph_service.upsert_relation(
             source_id=source_id,
             target_id=target_id,
@@ -406,16 +406,16 @@ class GraphUpdateService:
         return str(success) if success else None
     
     def _update_entity_properties(self, entity_id: str, entity: Entity):
-        """Aktualizuje właściwości encji"""
+        """Updates entity properties"""
         if not self._graph_service:
             logger.error("Graph service not available")
             return False
             
         try:
-            # Konwertuj entity_id na int
+            # Convert entity_id to int
             entity_id_int = int(entity_id)
             
-            # Pobierz istniejącą encję z bazy danych
+            # Load the existing entity from the database
             from app.db.database_models import Entity as EntityModel
             existing_entity = self._db_session.query(EntityModel).filter(EntityModel.id == entity_id_int).first()
             
@@ -423,13 +423,13 @@ class GraphUpdateService:
                 logger.error(f"Entity with ID {entity_id} not found")
                 return False
             
-            # Aktualizuj właściwości encji
+            # Update the entity properties
             existing_entity.name = entity.name
             existing_entity.type = entity.entity_type
             existing_entity.aliases = entity.aliases
             existing_entity.updated_at = datetime.utcnow()
             
-            # Zapisz zmiany
+            # Save the changes
             self._db_session.commit()
             self._db_session.refresh(existing_entity)
             
@@ -442,16 +442,16 @@ class GraphUpdateService:
             return False
     
     def _update_relation_properties(self, relation_id: str, relation: Relation):
-        """Aktualizuje właściwości relacji"""
+        """Updates relation properties"""
         if not self._graph_service:
             logger.error("Graph service not available")
             return False
             
         try:
-            # Konwertuj relation_id na int
+            # Convert relation_id to int
             relation_id_int = int(relation_id)
             
-            # Pobierz istniejącą relację z bazy danych
+            # Load the existing relation from the database
             from app.db.database_models import Relation as RelationModel
             existing_relation = self._db_session.query(RelationModel).filter(RelationModel.id == relation_id_int).first()
             
@@ -459,16 +459,16 @@ class GraphUpdateService:
                 logger.error(f"Relation with ID {relation_id} not found")
                 return False
             
-            # Aktualizuj właściwości relacji
+            # Update the relation properties
             existing_relation.relation_type = relation.relation_type
             existing_relation.weight = relation.confidence
             existing_relation.updated_at = datetime.utcnow()
             
-            # Opcjonalnie aktualizuj metadane jeśli są dostępne
+            # Optionally update metadata when available
             if hasattr(existing_relation, 'metadata') and relation.metadata:
                 existing_relation.metadata = relation.metadata
             
-            # Zapisz zmiany
+            # Save the changes
             self._db_session.commit()
             self._db_session.refresh(existing_relation)
             
@@ -481,7 +481,7 @@ class GraphUpdateService:
             return False
     
     def get_graph_statistics(self) -> Dict[str, Any]:
-        """Zwraca statystyki grafu wiedzy"""
+        """Returns knowledge graph statistics"""
         if not self._graph_service or not self._graph_service.is_connected():
             return {"error": "Graph service not available"}
         

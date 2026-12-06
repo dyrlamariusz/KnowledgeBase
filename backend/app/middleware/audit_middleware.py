@@ -10,11 +10,11 @@ from app.services.audit_service import AuditService
 
 
 class AuditMiddleware(BaseHTTPMiddleware):
-    """Middleware do automatycznego rejestrowania operacji audytowych"""
+    """Middleware that records audit operations automatically"""
     
     def __init__(self, app, audit_paths: Optional[list] = None):
         super().__init__(app)
-        # Ścieżki, które mają być audytowane
+        # Paths that are audited
         self.audit_paths = audit_paths or [
             "/auth/login",
             "/auth/register", 
@@ -27,20 +27,20 @@ class AuditMiddleware(BaseHTTPMiddleware):
         ]
     
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        # Pobierz informacje o żądaniu
+        # Request information
         start_time = time.time()
         ip_address = self._get_client_ip(request)
         user_agent = request.headers.get("user-agent")
         method = request.method
         path = request.url.path
         
-        # Sprawdź czy ścieżka powinna być audytowana
+        # Check whether the path should be audited
         should_audit = any(audit_path in path for audit_path in self.audit_paths)
         
-        # Wykonaj żądanie
+        # Run the request
         response = await call_next(request)
         
-        # Rejestruj tylko jeśli ścieżka powinna być audytowana
+        # Log only audited paths
         if should_audit:
             process_time = time.time() - start_time
             await self._log_request(
@@ -51,8 +51,8 @@ class AuditMiddleware(BaseHTTPMiddleware):
         return response
     
     def _get_client_ip(self, request: Request) -> str:
-        """Pobiera adres IP klienta uwzględniając proxy"""
-        # Sprawdź nagłówki proxy
+        """Returns the client IP address, honouring proxies"""
+        # Check proxy headers
         forwarded_for = request.headers.get("x-forwarded-for")
         if forwarded_for:
             return forwarded_for.split(",")[0].strip()
@@ -61,7 +61,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         if real_ip:
             return real_ip
         
-        # Fallback do adresu z połączenia
+        # Fall back to the connection address
         if hasattr(request.client, "host"):
             return request.client.host
         
@@ -77,22 +77,22 @@ class AuditMiddleware(BaseHTTPMiddleware):
         path: str,
         process_time: float
     ):
-        """Rejestruje żądanie w systemie audytowym"""
+        """Records the request in the audit log"""
         try:
-            # Pobierz sesję bazy danych
+            # Database session
             db = next(get_db())
             audit_service = AuditService(db)
             
-            # Pobierz user_id jeśli dostępny
+            # user_id when available
             user_id = getattr(request.state, "user_id", None)
             
-            # Określ typ akcji na podstawie ścieżki i metody
+            # Action type from the path and method
             action = self._determine_action(method, path, response.status_code)
             
-            # Określ typ zasobu i ID zasobu
+            # Resource type and ID
             resource_type, resource_id = self._extract_resource_info(path)
             
-            # Przygotuj szczegóły
+            # Details
             details = {
                 "method": method,
                 "path": path,
@@ -101,14 +101,14 @@ class AuditMiddleware(BaseHTTPMiddleware):
                 "content_length": response.headers.get("content-length")
             }
             
-            # Dodaj parametry query jeśli istnieją
+            # Query parameters, if any
             if request.query_params:
                 details["query_params"] = dict(request.query_params)
             
-            # Określ czy operacja była udana
+            # Whether the operation succeeded
             success = 200 <= response.status_code < 400
             
-            # Rejestruj w odpowiednim serwisie
+            # Record in the matching service
             if self._is_auth_action(action):
                 audit_service.log_authentication_event(
                     action=action,
@@ -133,11 +133,11 @@ class AuditMiddleware(BaseHTTPMiddleware):
             db.close()
             
         except Exception as e:
-            # Nie przerywaj żądania jeśli audyt się nie powiedzie
-            print(f"Błąd podczas rejestrowania audytu: {e}")
+            # Never fail the request because auditing failed
+            print(f"Error while writing the audit log: {e}")
     
     def _determine_action(self, method: str, path: str, status_code: int) -> str:
-        """Określa typ akcji na podstawie metody HTTP i ścieżki"""
+        """Derives the action type from the HTTP method and path"""
         if "/auth/login" in path:
             return "login_success" if status_code == 200 else "login_failed"
         elif "/auth/register" in path:
@@ -158,8 +158,8 @@ class AuditMiddleware(BaseHTTPMiddleware):
             return f"{method.lower()}_request"
     
     def _extract_resource_info(self, path: str) -> tuple[Optional[str], Optional[int]]:
-        """Wyciąga informacje o zasobie ze ścieżki"""
-        # Mapowanie ścieżek na typy zasobów
+        """Extracts resource information from the path"""
+        # Path to resource type mapping
         resource_mappings = {
             "/articles/": "article",
             "/facts/": "fact", 
@@ -170,13 +170,13 @@ class AuditMiddleware(BaseHTTPMiddleware):
         resource_type = None
         resource_id = None
         
-        # Znajdź typ zasobu
+        # Find the resource type
         for path_prefix, res_type in resource_mappings.items():
             if path_prefix in path:
                 resource_type = res_type
                 break
         
-        # Spróbuj wyciągnąć ID zasobu z ścieżki
+        # Try to extract the resource ID from the path
         if resource_type:
             path_parts = path.strip("/").split("/")
             for i, part in enumerate(path_parts):
@@ -187,7 +187,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         return resource_type, resource_id
     
     def _is_auth_action(self, action: str) -> bool:
-        """Sprawdza czy akcja jest związana z uwierzytelnianiem"""
+        """Checks whether the action is authentication-related"""
         auth_actions = [
             "login_success", "login_failed", "register_success", 
             "register_failed", "logout", "password_change"
@@ -195,7 +195,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         return action in auth_actions
 
 
-# Funkcja pomocnicza do dodawania middleware do aplikacji
+# Helper that adds the middleware to the application
 def add_audit_middleware(app, audit_paths: Optional[list] = None):
-    """Dodaje middleware audytowy do aplikacji FastAPI"""
+    """Adds the audit middleware to the FastAPI application"""
     app.add_middleware(AuditMiddleware, audit_paths=audit_paths)

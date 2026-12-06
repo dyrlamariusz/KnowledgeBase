@@ -20,13 +20,13 @@ async def grant_permission(
     permission_data: ResourcePermissionCreate,
     service: ResourcePermissionService = Depends(get_resource_permission_service)
 ):
-    """Nadaj uprawnienie użytkownikowi do zasobu"""
+    """Grants a user a permission on a resource"""
     return service.grant_permission(
         user_id=permission_data.user_id,
         resource_type=permission_data.resource_type,
         resource_id=permission_data.resource_id,
         permission_type=permission_data.permission_type,
-        granted_by_id=1,  # Przykładowy ID dla demonstracji
+        granted_by_id=1,  # Demo ID
         expires_at=permission_data.expires_at
     )
 
@@ -38,7 +38,7 @@ async def revoke_permission(
     permission_type: str = Query(...),
     service: ResourcePermissionService = Depends(get_resource_permission_service)
 ):
-    """Odbierz uprawnienie użytkownikowi"""
+    """Revokes a user's permission"""
     success = service.revoke_permission(
         user_id=user_id,
         resource_type=resource_type,
@@ -47,9 +47,9 @@ async def revoke_permission(
     )
     
     if not success:
-        raise HTTPException(status_code=404, detail="Uprawnienie nie znalezione")
+        raise HTTPException(status_code=404, detail="Permission not found")
     
-    return {"message": "Uprawnienie zostało odebrane"}
+    return {"message": "Permission revoked"}
 
 @router.get("/user/{user_id}", response_model=List[ResourcePermission])
 async def get_user_permissions(
@@ -58,7 +58,7 @@ async def get_user_permissions(
     include_expired: bool = Query(False),
     service: ResourcePermissionService = Depends(get_resource_permission_service)
 ):
-    """Pobierz uprawnienia użytkownika"""
+    """Returns a user's permissions"""
     return service.get_user_permissions(
         user_id=user_id,
         resource_type=resource_type,
@@ -72,7 +72,7 @@ async def get_resource_permissions(
     permission_type: Optional[str] = Query(None),
     service: ResourcePermissionService = Depends(get_resource_permission_service)
 ):
-    """Pobierz wszystkie uprawnienia do konkretnego zasobu"""
+    """Returns all permissions on a resource"""
     return service.get_resource_permissions(
         resource_type=resource_type,
         resource_id=resource_id,
@@ -86,8 +86,8 @@ async def check_permission(
     permission_type: str = Query(...),
     service: ResourcePermissionService = Depends(get_resource_permission_service)
 ):
-    """Sprawdź czy aktualny użytkownik ma uprawnienie do zasobu"""
-    # Dla demonstracji zawsze zwracamy True
+    """Checks whether the current user has a permission on a resource"""
+    # Demo: always returns True
     return {
         "has_permission": True,
         "user_id": 1,
@@ -102,9 +102,9 @@ async def get_accessible_resources(
     permission_type: str = Query("read"),
     service: ResourcePermissionService = Depends(get_resource_permission_service)
 ):
-    """Pobierz listę ID zasobów dostępnych dla aktualnego użytkownika"""
+    """Returns the IDs of resources available to the current user"""
     accessible_ids = service.get_accessible_resources(
-        user_id=1,  # Przykładowy ID dla demonstracji
+        user_id=1,  # Demo ID
         resource_type=resource_type,
         permission_type=permission_type
     )

@@ -69,7 +69,7 @@ const Profile: React.FC = () => {
         setError(null);
       } catch (err) {
         console.error('Error loading profile:', err);
-        setError('Błąd podczas wczytywania profilu. Wyświetlam dane przykładowe.');
+        setError('Error while loading the profile. Showing sample data.');
         setUser(MOCK_USER);
         hydrateForm(MOCK_USER);
       } finally {
@@ -81,7 +81,7 @@ const Profile: React.FC = () => {
   }, []);
 
   const roleMetadata = useMemo(() => ({
-    label: user?.role === 'ADMINISTRATOR' ? 'Administrator' : user?.role === 'EDITOR' ? 'Edytor' : 'Użytkownik',
+    label: user?.role === 'ADMINISTRATOR' ? 'Administrator' : user?.role === 'EDITOR' ? 'Editor' : 'User',
     color: user?.role === 'ADMINISTRATOR' ? 'warning' : user?.role === 'EDITOR' ? 'info' : 'default',
   }), [user?.role]);
 
@@ -121,11 +121,11 @@ const Profile: React.FC = () => {
       const updatedUser = await authService.updateCurrentUser(updatePayload);
       setUser(updatedUser);
       hydrateForm(updatedUser);
-      setSuccess('Profil został zaktualizowany pomyślnie');
+      setSuccess('Profile updated');
       setIsEditing(false);
     } catch (err) {
       console.error('Error updating profile:', err);
-      setError('Błąd podczas aktualizacji profilu');
+      setError('Error while updating the profile');
     } finally {
       setSaving(false);
     }
@@ -146,7 +146,7 @@ const Profile: React.FC = () => {
   return (
     <Box sx={{ p: 3, maxWidth: 800, mx: 'auto' }}>
       <Typography variant="h4" gutterBottom>
-        Profil użytkownika
+        User profile
       </Typography>
 
       {error && (
@@ -188,7 +188,7 @@ const Profile: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CalendarIcon sx={{ mr: 1, color: 'text.secondary' }} />
                 <Typography variant="body2" color="text.secondary">
-                  Dołączył: {new Date(user.created_at).toLocaleDateString('pl-PL')}
+                  Joined: {new Date(user.created_at).toLocaleDateString('en-GB')}
                 </Typography>
               </Box>
             </CardContent>
@@ -199,15 +199,15 @@ const Profile: React.FC = () => {
           <Card>
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h6">Informacje osobiste</Typography>
+                <Typography variant="h6">Personal information</Typography>
                 {!isEditing ? (
                   <Button variant="outlined" startIcon={<EditIcon />} onClick={handleEdit}>
-                    Edytuj
+                    Edit
                   </Button>
                 ) : (
                   <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button variant="outlined" startIcon={<CancelIcon />} onClick={handleCancel} disabled={saving}>
-                      Anuluj
+                      Cancel
                     </Button>
                     <Button
                       variant="contained"
@@ -215,7 +215,7 @@ const Profile: React.FC = () => {
                       onClick={handleSave}
                       disabled={saving}
                     >
-                      {saving ? 'Zapisywanie...' : 'Zapisz'}
+                      {saving ? 'Saving...' : 'Save'}
                     </Button>
                   </Box>
                 )}
@@ -226,7 +226,7 @@ const Profile: React.FC = () => {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <TextField
                   fullWidth
-                  label="Nazwa użytkownika"
+                  label="Username"
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                   disabled={!isEditing}
@@ -245,7 +245,7 @@ const Profile: React.FC = () => {
 
                 <TextField
                   fullWidth
-                  label="Imię i nazwisko"
+                  label="Full name"
                   value={formData.full_name}
                   onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                   disabled={!isEditing}
@@ -254,25 +254,25 @@ const Profile: React.FC = () => {
 
                 <TextField
                   fullWidth
-                  label="Rola"
+                  label="Role"
                   value={roleMetadata.label}
                   disabled
                   variant="filled"
-                  helperText="Rola może zostać zmieniona tylko przez administratora"
+                  helperText="Only an administrator can change the role"
                 />
 
                 <TextField
                   fullWidth
-                  label="Status konta"
-                  value={user.is_active ? 'Aktywne' : 'Nieaktywne'}
+                  label="Account status"
+                  value={user.is_active ? 'Active' : 'Inactive'}
                   disabled
                   variant="filled"
                 />
 
                 <TextField
                   fullWidth
-                  label="Ostatnie logowanie"
-                  value={user.last_login ? new Date(user.last_login).toLocaleString('pl-PL') : 'Nigdy'}
+                  label="Last login"
+                  value={user.last_login ? new Date(user.last_login).toLocaleString('en-GB') : 'Never'}
                   disabled
                   variant="filled"
                 />

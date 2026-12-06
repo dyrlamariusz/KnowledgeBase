@@ -96,23 +96,23 @@ const SearchPage: React.FC = () => {
     setPolicies([
       {
         id: 'text',
-        name: 'TekstRAG',
-        description: 'Standardowa polityka RAG, która wykorzystuje fragmenty tekstu jako kontekst.'
+        name: 'TextRAG',
+        description: 'Standard RAG policy that uses text fragments as context.'
       },
       {
         id: 'facts',
-        name: 'FaktRAG',
-        description: 'Polityka RAG, która wykorzystuje wyekstrahowane fakty jako kontekst.'
+        name: 'FactRAG',
+        description: 'RAG policy that uses extracted facts as context.'
       },
       {
         id: 'graph',
-        name: 'GrafRAG',
-        description: 'Polityka RAG, która wykorzystuje graf wiedzy jako kontekst.'
+        name: 'GraphRAG',
+        description: 'RAG policy that uses the knowledge graph as context.'
       },
       {
         id: 'hybrid',
-        name: 'HybrydRAG',
-        description: 'Polityka RAG łącząca wyniki TekstRAG, FaktRAG i GrafRAG.'
+        name: 'HybridRAG',
+        description: 'RAG policy that combines TextRAG, FactRAG and GraphRAG results.'
       }
     ]);
   }, []);
@@ -122,7 +122,7 @@ const SearchPage: React.FC = () => {
       try {
         const response = await fetch(`${API_URL}/search/settings/defaults`);
         if (!response.ok) {
-          throw new Error('Nie udało się pobrać ustawień domyślnych');
+          throw new Error('Could not load the default settings');
         }
         const data = await response.json();
         setDefaultSettings(data);
@@ -136,7 +136,7 @@ const SearchPage: React.FC = () => {
           setGraphDepth(data.graph_max_depth);
         }
       } catch (error) {
-        console.error('Błąd pobierania ustawień domyślnych:', error);
+        console.error('Error while loading default settings:', error);
       } finally {
         setSettingsLoaded(true);
       }
@@ -177,7 +177,7 @@ const SearchPage: React.FC = () => {
       }
 
       if (autoSelectPolicy) {
-        // Użyj automatycznego wyboru polityki
+        // Use automatic policy selection
         response = await fetch(`${API_URL}/search/auto`, {
           method: 'POST',
           headers: {
@@ -190,7 +190,7 @@ const SearchPage: React.FC = () => {
           }),
         });
       } else {
-        // Użyj wybranej polityki
+        // Use the selected policy
         response = await fetch(`${API_URL}/search/`, {
           method: 'POST',
           headers: {
@@ -206,14 +206,14 @@ const SearchPage: React.FC = () => {
       }
 
       if (!response.ok) {
-        throw new Error('Błąd podczas wyszukiwania');
+        throw new Error('Error while searching');
       }
 
       const data = await response.json();
       setResult(data);
     } catch (error) {
-      console.error('Błąd wyszukiwania:', error);
-      // Fallback do demonstracyjnych danych
+      console.error('Search error:', error);
+      // Fall back to demo data
       setTimeout(() => {
         let demoResult: SearchResult;
 
@@ -221,21 +221,21 @@ const SearchPage: React.FC = () => {
         demoResult = {
           query: query,
           policy_type: 'text',
-          response: `TekstRAG znalazł odpowiedź na podstawie fragmentów tekstu. ${query} jest ważnym zagadnieniem w kontekście RAG. Fragmenty tekstu dostarczają kontekstu dla modelu językowego.`,
+          response: `TextRAG found an answer from text fragments. ${query} is an important topic in the RAG context. Text fragments give the language model its context.`,
           justification: {
             type: 'fragments',
             fragments: [
               {
                 id: 1,
-                content: `Fragment tekstu zawierający informacje o ${query}.`,
+                content: `A text fragment with information about ${query}.`,
                 relevance: 0.92,
-                article_title: 'Wprowadzenie do RAG'
+                article_title: 'Introduction to RAG'
               },
               {
                 id: 2,
-                content: `Inny fragment tekstu związany z ${query} i jego zastosowaniami.`,
+                content: `Another text fragment about ${query} and its uses.`,
                 relevance: 0.85,
-                article_title: 'Zastosowania RAG'
+                article_title: 'RAG applications'
               }
             ]
           },
@@ -254,21 +254,21 @@ const SearchPage: React.FC = () => {
         demoResult = {
           query: query,
           policy_type: 'facts',
-          response: `FaktRAG znalazł odpowiedź na podstawie wyekstrahowanych faktów. ${query} jest powiązane z kilkoma kluczowymi faktami, które zostały wykorzystane do wygenerowania odpowiedzi.`,
+          response: `FactRAG found an answer from extracted facts. ${query} is linked to several key facts that were used to generate the answer.`,
           justification: {
             type: 'facts',
             facts: [
               {
                 id: 1,
-                content: `${query} jest związane z technologią RAG.`,
+                content: `${query} is related to RAG technology.`,
                 source_fragment_id: 5,
-                article_title: 'Fakty o RAG'
+                article_title: 'Facts about RAG'
               },
               {
                 id: 2,
-                content: `${query} wykorzystuje modele językowe do generowania odpowiedzi.`,
+                content: `${query} uses language models to generate answers.`,
                 source_fragment_id: 5,
-                article_title: 'Fakty o RAG'
+                article_title: 'Facts about RAG'
               }
             ]
           },
@@ -287,25 +287,25 @@ const SearchPage: React.FC = () => {
         demoResult = {
           query: query,
           policy_type: 'graph',
-          response: `GrafRAG znalazł odpowiedź na podstawie grafu wiedzy. ${query} jest powiązane z innymi encjami w grafie, co pozwala na wygenerowanie bardziej kontekstowej odpowiedzi.`,
+          response: `GraphRAG found an answer from the knowledge graph. ${query} is linked to other entities in the graph, which gives a more contextual answer.`,
           justification: {
             type: 'graph_paths',
             paths: [
               {
                 id: 1,
                 path: [
-                  {id: 10, name: 'RAG', type: 'Technologia'},
-                  {relation: 'ZAWIERA', id: 5},
-                  {id: 11, name: 'GrafRAG', type: 'Wariant'}
+                  {id: 10, name: 'RAG', type: 'Technology'},
+                  {relation: 'CONTAINS', id: 5},
+                  {id: 11, name: 'GraphRAG', type: 'Variant'}
                 ],
                 relevance: 0.95
               },
               {
                 id: 2,
                 path: [
-                  {id: 11, name: 'GrafRAG', type: 'Wariant'},
-                  {relation: 'WYKORZYSTUJE', id: 6},
-                  {id: 12, name: 'Graf Wiedzy', type: 'Struktura Danych'}
+                  {id: 11, name: 'GraphRAG', type: 'Variant'},
+                  {relation: 'USES', id: 6},
+                  {id: 12, name: 'Knowledge Graph', type: 'Data Structure'}
                 ],
                 relevance: 0.92
               }
@@ -342,11 +342,11 @@ const SearchPage: React.FC = () => {
     if (result.justification.type === 'fragments') {
       return (
         <Box>
-          <Typography variant="h6" gutterBottom>Fragmenty tekstu</Typography>
+          <Typography variant="h6" gutterBottom>Text fragments</Typography>
           {result.justification.fragments.map((fragment: any) => (
             <Paper key={fragment.id} sx={{ p: 2, mb: 2 }}>
               <Typography variant="subtitle2" color="textSecondary">
-                Artykuł: {fragment.article_title} (Trafność: {fragment.relevance.toFixed(2)})
+                Article: {fragment.article_title} (Relevance: {fragment.relevance.toFixed(2)})
               </Typography>
               <Typography variant="body1">{fragment.content}</Typography>
             </Paper>
@@ -356,11 +356,11 @@ const SearchPage: React.FC = () => {
     } else if (result.justification.type === 'facts') {
       return (
         <Box>
-          <Typography variant="h6" gutterBottom>Fakty</Typography>
+          <Typography variant="h6" gutterBottom>Facts</Typography>
           {result.justification.facts.map((fact: any) => (
             <Paper key={fact.id} sx={{ p: 2, mb: 2 }}>
               <Typography variant="subtitle2" color="textSecondary">
-                Źródło: {fact.article_title}
+                Source: {fact.article_title}
               </Typography>
               <Typography variant="body1">{fact.content}</Typography>
             </Paper>
@@ -370,11 +370,11 @@ const SearchPage: React.FC = () => {
     } else if (result.justification.type === 'graph_paths') {
       return (
         <Box>
-          <Typography variant="h6" gutterBottom>Ścieżki w grafie</Typography>
+          <Typography variant="h6" gutterBottom>Graph paths</Typography>
           {result.justification.paths.map((path: any) => (
             <Paper key={path.id} sx={{ p: 2, mb: 2 }}>
               <Typography variant="subtitle2" color="textSecondary">
-                Trafność: {path.relevance.toFixed(2)}
+                Relevance: {path.relevance.toFixed(2)}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
                 {path.path.map((item: any, index: number) => (
@@ -409,35 +409,35 @@ const SearchPage: React.FC = () => {
     const appliedSettings = context?.applied_settings ?? {};
 
     const performanceData = [
-      { name: 'Wyszukiwanie', value: Number(metrics.search_time.toFixed(3)) },
-      { name: 'Generowanie', value: Number(metrics.generation_time.toFixed(3)) },
-      { name: 'Razem', value: Number(metrics.total_time.toFixed(3)) },
+      { name: 'Search', value: Number(metrics.search_time.toFixed(3)) },
+      { name: 'Generation', value: Number(metrics.generation_time.toFixed(3)) },
+      { name: 'Total', value: Number(metrics.total_time.toFixed(3)) },
     ];
 
     const qualityData = [
-      { name: 'Trafność', value: Number(((metrics.context_relevance ?? 0) * 100).toFixed(1)) },
-      { name: 'Halucynacje', value: Number(((metrics.hallucination_score ?? 0) * 100).toFixed(1)) },
-      { name: 'Zgodność', value: Number(((metrics.faithfulness ?? 0) * 100).toFixed(1)) },
+      { name: 'Relevance', value: Number(((metrics.context_relevance ?? 0) * 100).toFixed(1)) },
+      { name: 'Hallucinations', value: Number(((metrics.hallucination_score ?? 0) * 100).toFixed(1)) },
+      { name: 'Faithfulness', value: Number(((metrics.faithfulness ?? 0) * 100).toFixed(1)) },
     ];
 
     const costData = [
-      { name: 'Tokeny', value: metrics.tokens_used },
-      { name: 'Koszt (¢)', value: Number((metrics.cost * 100).toFixed(3)) },
+      { name: 'Tokens', value: metrics.tokens_used },
+      { name: 'Cost (¢)', value: Number((metrics.cost * 100).toFixed(3)) },
     ];
 
     return (
       <Grid container spacing={2}>
         <Grid item xs={12} md={4}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Wydajność</Typography>
+            <Typography variant="h6" gutterBottom>Performance</Typography>
             <Typography variant="body2">
-              Czas wyszukiwania: {metrics.search_time.toFixed(2)}s
+              Search time: {metrics.search_time.toFixed(2)}s
             </Typography>
             <Typography variant="body2">
-              Czas generowania: {metrics.generation_time.toFixed(2)}s
+              Generation time: {metrics.generation_time.toFixed(2)}s
             </Typography>
             <Typography variant="body2">
-              Całkowity czas: {metrics.total_time.toFixed(2)}s
+              Total time: {metrics.total_time.toFixed(2)}s
             </Typography>
             <Box sx={{ height: 180, mt: 2 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -447,7 +447,7 @@ const SearchPage: React.FC = () => {
                   <YAxis unit="s" />
                   <Tooltip formatter={(value: number) => `${value}s`} />
                   <Legend />
-                  <Bar dataKey="value" fill="#1976d2" name="Czas [s]" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="value" fill="#1976d2" name="Time [s]" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </Box>
@@ -455,16 +455,16 @@ const SearchPage: React.FC = () => {
         </Grid>
         <Grid item xs={12} md={4}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Jakość</Typography>
+            <Typography variant="h6" gutterBottom>Quality</Typography>
             <Typography variant="body2">
-              Trafność kontekstu: {((metrics.context_relevance ?? 0) * 100).toFixed(0)}%
+              Context relevance: {((metrics.context_relevance ?? 0) * 100).toFixed(0)}%
             </Typography>
             <Typography variant="body2">
-              Poziom halucynacji: {((metrics.hallucination_score ?? 0) * 100).toFixed(0)}%
+              Hallucination level: {((metrics.hallucination_score ?? 0) * 100).toFixed(0)}%
             </Typography>
             {typeof metrics.faithfulness === 'number' && (
               <Typography variant="body2">
-                Zgodność (faithfulness): {((metrics.faithfulness ?? 0) * 100).toFixed(0)}%
+                Faithfulness: {((metrics.faithfulness ?? 0) * 100).toFixed(0)}%
               </Typography>
             )}
             <Box sx={{ height: 180, mt: 2 }}>
@@ -478,7 +478,7 @@ const SearchPage: React.FC = () => {
                   <Bar
                     dataKey="value"
                     fill="#9c27b0"
-                    name="Wskaźnik [%]"
+                    name="Score [%]"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>
@@ -488,12 +488,12 @@ const SearchPage: React.FC = () => {
         </Grid>
         <Grid item xs={12} md={4}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Koszty</Typography>
+            <Typography variant="h6" gutterBottom>Costs</Typography>
             <Typography variant="body2">
-              Użyte tokeny: {metrics.tokens_used}
+              Tokens used: {metrics.tokens_used}
             </Typography>
             <Typography variant="body2">
-              Koszt: ${metrics.cost.toFixed(4)}
+              Cost: ${metrics.cost.toFixed(4)}
             </Typography>
             <Box sx={{ height: 180, mt: 2 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -503,7 +503,7 @@ const SearchPage: React.FC = () => {
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="value" fill="#2e7d32" name="Wartość" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="value" fill="#2e7d32" name="Value" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </Box>
@@ -511,7 +511,7 @@ const SearchPage: React.FC = () => {
         </Grid>
         <Grid item xs={12}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Zastosowane ustawienia</Typography>
+            <Typography variant="h6" gutterBottom>Applied settings</Typography>
             <Grid container spacing={1}>
               {Object.entries(appliedSettings).map(([key, value]) => (
                 <Grid item key={key}>
@@ -530,7 +530,7 @@ const SearchPage: React.FC = () => {
               )}
               {(!appliedSettings || Object.keys(appliedSettings).length === 0) && (
                 <Typography variant="body2" color="textSecondary">
-                  Brak dodatkowych ustawień dla tego zapytania.
+                  No extra settings for this query.
                 </Typography>
               )}
             </Grid>
@@ -543,7 +543,7 @@ const SearchPage: React.FC = () => {
   return (
     <Box>
       <Typography variant="h4" gutterBottom>
-        Wyszukiwanie z RAG
+        RAG search
       </Typography>
 
       <Card sx={{ mb: 4 }}>
@@ -552,19 +552,19 @@ const SearchPage: React.FC = () => {
             <Grid item xs={12} md={8}>
               <TextField
                 fullWidth
-                label="Zapytanie"
+                label="Query"
                 variant="outlined"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Wprowadź swoje zapytanie..."
+                placeholder="Enter your question..."
               />
             </Grid>
             <Grid item xs={12} md={3}>
               <FormControl fullWidth disabled={autoSelectPolicy}>
-                <InputLabel>Polityka RAG</InputLabel>
+                <InputLabel>RAG policy</InputLabel>
                 <Select
                   value={selectedPolicy}
-                  label="Polityka RAG"
+                  label="RAG policy"
                   onChange={(e) => setSelectedPolicy(e.target.value)}
                 >
                   {policies.map((policy) => (
@@ -585,7 +585,7 @@ const SearchPage: React.FC = () => {
                 startIcon={loading ? <CircularProgress size={20} color="inherit" /> : (autoSelectPolicy ? <AutoIcon /> : <SearchIcon />)}
                 sx={{ height: '56px' }}
               >
-                {loading ? 'Szukam...' : 'Szukaj'}
+                {loading ? 'Searching...' : 'Search'}
               </Button>
             </Grid>
           </Grid>
@@ -603,7 +603,7 @@ const SearchPage: React.FC = () => {
                 <Box display="flex" alignItems="center" gap={1}>
                   <AutoIcon fontSize="small" />
                   <Typography variant="body2">
-                    Automatyczny wybór polityki
+                    Automatic policy selection
                   </Typography>
                 </Box>
               }
@@ -613,7 +613,7 @@ const SearchPage: React.FC = () => {
           <Box mt={2}>
             <Typography variant="body2" color="textSecondary">
               {autoSelectPolicy 
-                ? "System automatycznie wybierze najlepszą politykę RAG na podstawie analizy Twojego zapytania."
+                ? "The system picks the best RAG policy based on an analysis of your query."
                 : (selectedPolicy && policies.find(p => p.id === selectedPolicy)?.description)
               }
             </Typography>
@@ -621,11 +621,11 @@ const SearchPage: React.FC = () => {
 
           <Box mt={3}>
             <Typography variant="subtitle1" gutterBottom>
-              Personalizacja wyników
+              Result tuning
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} md={4}>
-                <Typography variant="subtitle2">Próg podobieństwa</Typography>
+                <Typography variant="subtitle2">Similarity threshold</Typography>
                 <Slider
                   value={similarityThreshold}
                   min={0}
@@ -635,13 +635,13 @@ const SearchPage: React.FC = () => {
                   valueLabelDisplay="auto"
                 />
                 <Typography variant="caption" color="textSecondary">
-                  Aktualna wartość: {similarityThreshold.toFixed(2)}
+                  Current value: {similarityThreshold.toFixed(2)}
                 </Typography>
               </Grid>
               <Grid item xs={12} md={4}>
                 <TextField
                   type="number"
-                  label="Liczba wyników (top-k)"
+                  label="Number of results (top-k)"
                   value={topKResults}
                   onChange={(e) => setTopKResults(Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))))}
                   fullWidth
@@ -650,7 +650,7 @@ const SearchPage: React.FC = () => {
               </Grid>
               {(selectedPolicy === 'graph' || autoSelectPolicy) && (
                 <Grid item xs={12} md={4}>
-                  <Typography variant="subtitle2">Maksymalna głębokość ścieżki</Typography>
+                  <Typography variant="subtitle2">Maximum path depth</Typography>
                   <Slider
                     value={graphDepth}
                     min={1}
@@ -670,7 +670,7 @@ const SearchPage: React.FC = () => {
                 onClick={resetToDefaults}
                 disabled={!settingsLoaded}
               >
-                Przywróć wartości domyślne
+                Restore defaults
               </Button>
             </Box>
           </Box>
@@ -681,16 +681,16 @@ const SearchPage: React.FC = () => {
         <Box>
           <Card sx={{ mb: 3 }}>
             <CardContent>
-              <Typography variant="h5" gutterBottom>Odpowiedź</Typography>
+              <Typography variant="h5" gutterBottom>Answer</Typography>
               
               {result.policy_selection?.auto_selected && (
                 <Alert severity="info" sx={{ mb: 2 }}>
                   <Box>
                     <Typography variant="body2" fontWeight="bold">
-                      Automatycznie wybrano politykę: {result.policy_selection.selected_policy}
+                      Policy selected automatically: {result.policy_selection.selected_policy}
                     </Typography>
                     <Typography variant="body2">
-                      Pewność: {(result.policy_selection.confidence * 100).toFixed(1)}%
+                      Confidence: {(result.policy_selection.confidence * 100).toFixed(1)}%
                     </Typography>
                     <Typography variant="body2">
                       {result.policy_selection.explanation}
@@ -715,12 +715,12 @@ const SearchPage: React.FC = () => {
                 {result.response}
               </Typography>
               <Typography variant="caption" color="textSecondary">
-                Polityka: {policies.find(p => p.id === result.policy_type)?.name} | 
-                ID wyszukiwania: {result.search_id}
+                Policy: {policies.find(p => p.id === result.policy_type)?.name} |
+                Search ID: {result.search_id}
               </Typography>
               {result.response_details?.model && (
                 <Typography variant="caption" color="textSecondary" display="block">
-                  Model / strategia: {result.response_details.model}
+                  Model / strategy: {result.response_details.model}
                 </Typography>
               )}
             </CardContent>
@@ -728,8 +728,8 @@ const SearchPage: React.FC = () => {
 
           <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
             <Tabs value={tabValue} onChange={handleTabChange}>
-              <Tab label="Uzasadnienie" />
-              <Tab label="Metryki" />
+              <Tab label="Justification" />
+              <Tab label="Metrics" />
             </Tabs>
           </Box>
 

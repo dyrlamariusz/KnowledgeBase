@@ -1,1 +1,1 @@
-# Inicjalizacja modułu services
+# Services package

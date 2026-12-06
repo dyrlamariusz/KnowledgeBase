@@ -6,11 +6,11 @@ from app.middleware.audit_middleware import add_audit_middleware
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="KnowledgeBase z trzema trybami wyszukiwania: TekstRAG, FaktRAG i GrafRAG",
+    description="KnowledgeBase with three search modes: TextRAG, FactRAG and GraphRAG",
     version="0.1.0",
 )
 
-# Konfiguracja CORS
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[str(origin) for origin in settings.BACKEND_CORS_ORIGINS],
@@ -19,7 +19,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Dodanie middleware audytowego
+# Add the audit middleware
 add_audit_middleware(app, audit_paths=[
     "/api/auth/login",
     "/api/auth/register", 
@@ -31,7 +31,7 @@ add_audit_middleware(app, audit_paths=[
     "/api/search/"
 ])
 
-# Dołączanie routerów API
+# API routers
 app.include_router(auth.router, prefix="/api", tags=["authentication"])
 app.include_router(articles.router, prefix="/api/articles", tags=["articles"])
 app.include_router(facts.router, prefix="/api/facts", tags=["facts"])
@@ -41,14 +41,14 @@ app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"]
 app.include_router(admin.router, prefix="/api", tags=["admin"])
 app.include_router(benchmarks.router)  # router already declares prefix /api/benchmarks
 
-# Dodanie routera uprawnień do zasobów
+# Resource permissions router
 from app.api import resource_permissions
 app.include_router(resource_permissions.router, prefix="/api/permissions", tags=["permissions"])
 
 
 @app.get("/", tags=["status"])
 async def root():
-    return {"message": "KnowledgeBase API działa poprawnie"}
+    return {"message": "KnowledgeBase API is running"}
 
 
 if __name__ == "__main__":

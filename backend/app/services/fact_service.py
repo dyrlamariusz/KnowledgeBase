@@ -9,42 +9,42 @@ from app.services.graph_service import GraphService
 from app.services.sql_graph_service import get_sql_graph_service
 
 class FactService:
-    """Serwis do zarządzania faktami i encjami
+    """Service for managing facts and entities
     
-    Ta klasa jest odpowiedzialna za operacje CRUD na faktach i encjach.
+    Handles CRUD operations on facts and entities.
     """
     
     def __init__(self, db: Session):
         """Inicjalizacja serwisu
         
         Args:
-            db: Sesja bazy danych
+            db: Database session
         """
         self.db = db
     
     def get_facts(self, skip: int = 0, limit: int = 100, article_id: Optional[int] = None) -> List[FactModel]:
-        """Pobierz listę faktów
+        """Returns a list of facts
         
         Args:
-            skip: Liczba faktów do pominięcia
-            limit: Maksymalna liczba faktów do zwrócenia
+            skip: Number of facts to skip
+            limit: Maximum number of facts to return
             
         Returns:
-            Lista faktów
+            List of facts
         """
         query = self.db.query(FactModel).join(FragmentModel).join(FragmentModel.article)
         if article_id is not None:
             query = query.filter(FragmentModel.article_id == article_id)
         facts = query.offset(skip).limit(limit).all()
         
-        # Dodaj tytuł artykułu i pozycję fragmentu do każdego faktu
+        # Add the article title and fragment position to each fact
         for fact in facts:
             fact.article_title = fact.source_fragment.article.title
-            # Oblicz pozycję fragmentu na podstawie pola position lub jako fallback
+            # Fragment position from the position field, with a fallback
             if hasattr(fact.source_fragment, 'position') and fact.source_fragment.position:
                 fact.fragment_position = fact.source_fragment.position
             else:
-                # Fallback: oblicz pozycję na podstawie ID fragmentu w artykule
+                # Fallback: derive the position from the fragment ID within the article
                 fragment_position = self.db.query(FragmentModel).filter(
                     FragmentModel.article_id == fact.source_fragment.article_id,
                     FragmentModel.id <= fact.source_fragment.id
@@ -54,33 +54,33 @@ class FactService:
         return facts
     
     def get_fact(self, fact_id: int) -> Optional[FactModel]:
-        """Pobierz fakt po ID
+        """Returns a fact by ID
         
         Args:
             fact_id: ID faktu
             
         Returns:
-            Fakt lub None, jeśli nie znaleziono
+            The fact, or None if not found
         """
         return self.db.query(FactModel).filter(FactModel.id == fact_id).first()
     
     def create_fact(self, fact_data: Dict[str, Any]) -> FactModel:
-        """Utwórz nowy fakt
+        """Creates a new fact
         
         Args:
-            fact_data: Dane faktu
+            fact_data: Fact data
             
         Returns:
-            Utworzony fakt
+            The created fact
         """
-        # Obsługa encji - usuwamy entity_ids z fact_data przed utworzeniem faktu
+        # Remove entity_ids from fact_data before creating the fact
         entity_ids = fact_data.pop("entity_ids", [])
         subject_id = fact_data.pop("subject_id", None)
         object_id = fact_data.pop("object_id", None)
         
         fact = FactModel(**fact_data)
         
-        # Dodaj encje do faktu
+        # Attach the entities to the fact
         if entity_ids:
             for entity_id in entity_ids:
                 entity = self.get_entity(entity_id)
@@ -103,20 +103,20 @@ class FactService:
         return fact
     
     def update_fact(self, fact_id: int, fact_data: Dict[str, Any]) -> Optional[FactModel]:
-        """Aktualizuj fakt
+        """Updates a fact
         
         Args:
             fact_id: ID faktu
-            fact_data: Dane faktu do aktualizacji
+            fact_data: Fact fields to update
             
         Returns:
-            Zaktualizowany fakt lub None, jeśli nie znaleziono
+            The updated fact, or None if not found
         """
         fact = self.get_fact(fact_id)
         if not fact:
             return None
         
-        # Obsługa encji
+        # Entities
         subject_id = fact_data.pop("subject_id", None)
         object_id = fact_data.pop("object_id", None)
         
@@ -130,7 +130,7 @@ class FactService:
             if object_entity:
                 fact.object = object_entity
         
-        # Aktualizacja pozostałych pól
+        # Remaining fields
         for key, value in fact_data.items():
             setattr(fact, key, value)
         
@@ -139,13 +139,13 @@ class FactService:
         return fact
     
     def delete_fact(self, fact_id: int) -> bool:
-        """Usuń fakt
+        """Deletes a fact
         
         Args:
             fact_id: ID faktu
             
         Returns:
-            True, jeśli usunięto, False w przeciwnym razie
+            True if deleted, otherwise False
         """
         fact = self.get_fact(fact_id)
         if not fact:
@@ -156,36 +156,36 @@ class FactService:
         return True
     
     def get_entities(self, skip: int = 0, limit: int = 100) -> List[EntityModel]:
-        """Pobierz listę encji
+        """Returns a list of entities
         
         Args:
-            skip: Liczba encji do pominięcia
-            limit: Maksymalna liczba encji do zwrócenia
+            skip: Number of entities to skip
+            limit: Maximum number of entities to return
             
         Returns:
-            Lista encji
+            List of entities
         """
         return self.db.query(EntityModel).offset(skip).limit(limit).all()
     
     def get_entity(self, entity_id: int) -> Optional[EntityModel]:
-        """Pobierz encję po ID
+        """Returns an entity by ID
         
         Args:
-            entity_id: ID encji
+            entity_id: Entity ID
             
         Returns:
-            Encja lub None, jeśli nie znaleziono
+            The entity, or None if not found
         """
         return self.db.query(EntityModel).filter(EntityModel.id == entity_id).first()
     
     def create_entity(self, entity_data: Dict[str, Any]) -> EntityModel:
-        """Utwórz nową encję
+        """Creates a new entity
         
         Args:
-            entity_data: Dane encji
+            entity_data: Entity data
             
         Returns:
-            Utworzona encja
+            The created entity
         """
         entity = EntityModel(**entity_data)
         self.db.add(entity)
@@ -194,14 +194,14 @@ class FactService:
         return entity
     
     def update_entity(self, entity_id: int, entity_data: Dict[str, Any]) -> Optional[EntityModel]:
-        """Aktualizuj encję
+        """Updates an entity
         
         Args:
-            entity_id: ID encji
-            entity_data: Dane encji do aktualizacji
+            entity_id: Entity ID
+            entity_data: Entity fields to update
             
         Returns:
-            Zaktualizowana encja lub None, jeśli nie znaleziono
+            The updated entity, or None if not found
         """
         entity = self.get_entity(entity_id)
         if not entity:
@@ -215,13 +215,13 @@ class FactService:
         return entity
     
     def delete_entity(self, entity_id: int) -> bool:
-        """Usuń encję
+        """Deletes an entity
         
         Args:
-            entity_id: ID encji
+            entity_id: Entity ID
             
         Returns:
-            True, jeśli usunięto, False w przeciwnym razie
+            True if deleted, otherwise False
         """
         entity = self.get_entity(entity_id)
         if not entity:
@@ -232,14 +232,14 @@ class FactService:
         return True
     
     def merge_entities(self, source_id: int, target_id: int) -> bool:
-        """Połącz dwie encje
+        """Merges two entities
         
         Args:
-            source_id: ID encji źródłowej
-            target_id: ID encji docelowej
+            source_id: Source entity ID
+            target_id: Target entity ID
             
         Returns:
-            True, jeśli połączono, False w przeciwnym razie
+            True if merged, otherwise False
         """
         source = self.get_entity(source_id)
         target = self.get_entity(target_id)
@@ -247,30 +247,30 @@ class FactService:
         if not source or not target:
             return False
         
-        # Aktualizacja faktów, gdzie source jest podmiotem
+        # Update facts where the source is the subject
         for fact in source.facts_as_subject:
             fact.subject = target
         
-        # Aktualizacja faktów, gdzie source jest obiektem
+        # Update facts where the source is the object
         for fact in source.facts_as_object:
             fact.object = target
         
-        # Usunięcie encji źródłowej
+        # Delete the source entity
         self.db.delete(source)
         self.db.commit()
         return True
     
     def extract_facts_from_fragment(self, fragment_id: int) -> List[FactModel]:
-        """Wyodrębnij fakty z fragmentu tekstu
+        """Extracts facts from a text fragment
         
         Args:
-            fragment_id: ID fragmentu
+            fragment_id: Fragment ID
             
         Returns:
-            Lista wyodrębnionych faktów
+            List of extracted facts
         """
-        # W rzeczywistej implementacji, tutaj byłoby wywołanie modelu językowego
-        # do ekstrakcji faktów z fragmentu tekstu
+        # Calls the extraction pipeline
+        # for the fragment text
         fragment = self.db.query(FragmentModel).filter(FragmentModel.id == fragment_id).first()
         if not fragment or not fragment.content:
             return []
@@ -293,22 +293,22 @@ class FactService:
                 continue
             created_facts.append(fact)
 
-            # Utwórz relację w grafie (SQL - backup)
+            # Create the relation in the graph (SQL backup)
             try:
                 relation = graph_service.get_or_create_relation(
                     source_entity_id=fact.entities[0].id,
                     target_entity_id=fact.entities[1].id,
-                    relation_type=candidate.relation or "powiązany",
+                    relation_type=candidate.relation or "related_to",
                 )
                 relation.evidence_facts.append(fact)
             except Exception as exc:
-                logger.warning("Nie udało się utworzyć relacji grafowej w SQL: %s", exc)
+                logger.warning("Could not create the graph relation in SQL: %s", exc)
 
-            # Utwórz encje i relacje w grafie SQL
+            # Create entities and relations in the SQL graph
             try:
                 sql_graph_service = get_sql_graph_service(self.db)
                 if sql_graph_service:
-                    # Dodaj encje do grafu SQL
+                    # Add entities to the SQL graph
                     subject_vertex_id = sql_graph_service.upsert_entity(
                         name=fact.entities[0].name,
                         entity_type=fact.entities[0].type or "UNKNOWN",
@@ -321,21 +321,21 @@ class FactService:
                         aliases=None
                     )
                     
-                    # Dodaj relację do grafu SQL
+                    # Add the relation to the SQL graph
                     if subject_vertex_id and object_vertex_id:
                         sql_graph_service.upsert_relation(
                             source_id=subject_vertex_id,
                             target_id=object_vertex_id,
-                            relation_type=candidate.relation or "powiązany",
+                            relation_type=candidate.relation or "related_to",
                             weight=float(candidate.confidence),
                             evidence_fact_id=fact.id
                         )
-                        logger.debug(f"Dodano relację do grafu SQL: {fact.entities[0].name} -> {fact.entities[1].name}")
+                        logger.debug(f"Added relation to the SQL graph: {fact.entities[0].name} -> {fact.entities[1].name}")
                 else:
-                    logger.warning("Serwis grafu SQL nie jest dostępny")
+                    logger.warning("SQL graph service is not available")
                 
             except Exception as exc:
-                logger.warning("Nie udało się utworzyć relacji w grafie SQL: %s", exc)
+                logger.warning("Could not create the relation in the SQL graph: %s", exc)
 
         fragment.facts_extracted = True
         fragment.fact_count = len(created_facts)
@@ -351,7 +351,7 @@ class FactService:
         fact = FactModel(
             content=candidate.text,
             source_fragment_id=fragment.id,
-            status="oczekujący",
+            status="pending",
             confidence=float(candidate.confidence),
         )
         fact.entities.append(subject_entity)
@@ -364,7 +364,7 @@ class FactService:
     def _get_or_create_entity(self, name: str, entity_type: Optional[str] = None) -> EntityModel:
         name = name.strip()
         if not name:
-            raise ValueError("Nazwa encji nie może być pusta")
+            raise ValueError("Entity name cannot be empty")
 
         entity = self.db.query(EntityModel).filter(EntityModel.name == name).first()
         if entity:

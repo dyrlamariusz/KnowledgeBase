@@ -23,29 +23,28 @@ class FactCandidate:
 
 
 class FactExtractor:
-    """Ekstrakcja faktów i encji z fragmentu tekstu.
+    """Extracts facts and entities from a text fragment.
 
-    Preferuje spaCy (jeśli zainstalowany i dostępny model), w przeciwnym razie używa
-    prostych heurystyk tokenowych."""
+    Uses spaCy when a model is installed, otherwise falls back to simple token heuristics."""
 
     def __init__(self) -> None:
         self._nlp = None
-        self._lang = "pl"
-        try:  # pragma: no cover - zależne od środowiska
+        self._lang = "en"
+        try:  # pragma: no cover - depends on the environment
             import spacy
 
-            for model in ("pl_core_news_sm", "pl_core_news_lg", "en_core_web_sm"):
+            for model in ("en_core_web_sm", "pl_core_news_sm"):
                 try:
                     self._nlp = spacy.load(model)
                     self._lang = "pl" if model.startswith("pl_") else "en"
-                    logger.info("Załadowano model spaCy: %s", model)
+                    logger.info("Loaded spaCy model: %s", model)
                     break
                 except Exception:
                     continue
             if self._nlp is None:
-                logger.warning("Nie udało się załadować żadnego modelu spaCy – użyję heurystyk.")
+                logger.warning("No spaCy model could be loaded - falling back to heuristics.")
         except Exception as exc:  # pragma: no cover
-            logger.warning("spaCy niedostępne (%s) – użyję heurystyk.", exc)
+            logger.warning("spaCy unavailable (%s) - falling back to heuristics.", exc)
 
     def extract(self, text: str) -> List[FactCandidate]:
         text = text.strip()
@@ -67,7 +66,7 @@ class FactExtractor:
 
             subject = self._first_entity(sent)
             obj = self._second_entity(sent)
-            relation = sent.root.lemma_.lower() if sent.root else "powiązany"
+            relation = sent.root.lemma_.lower() if sent.root else "related_to"
 
             if not subject:
                 subject = self._noun_chunk(sent)
@@ -85,18 +84,18 @@ class FactExtractor:
 
             subj_type = self._map_label_to_type(getattr(subject, "label_", None))
             obj_type = self._map_label_to_type(getattr(obj, "label_", None))
-            # Jeśli nie rozpoznano typu, spróbuj heurystyki liczby/daty
+            # If no type was recognised, try the number heuristic
             if not subj_type and self._looks_like_number(subject.text):
-                subj_type = "liczba"
+                subj_type = "number"
             if not obj_type and self._looks_like_number(obj.text):
-                obj_type = "liczba"
+                obj_type = "number"
 
             candidates.append(
                 FactCandidate(
                     text=sentence,
                     subject=subject.text.strip(),
                     subject_type=subj_type,
-                    relation=relation or "powiązany",
+                    relation=relation or "related_to",
                     object=obj.text.strip(),
                     object_type=obj_type,
                     confidence=confidence,
@@ -136,35 +135,35 @@ class FactExtractor:
         label_low = label.lower()
         mapping = {
             # English
-            "person": "osoba",
-            "org": "organizacja",
-            "gpe": "miejsce",
-            "loc": "miejsce",
-            "date": "data",
-            "time": "data",
-            "cardinal": "liczba",
-            "quantity": "liczba",
-            "ordinal": "liczba",
-            "percent": "liczba",
-            "money": "liczba",
+            "person": "person",
+            "org": "organization",
+            "gpe": "location",
+            "loc": "location",
+            "date": "date",
+            "time": "date",
+            "cardinal": "number",
+            "quantity": "number",
+            "ordinal": "number",
+            "percent": "number",
+            "money": "number",
             # Common uppercase spaCy
-            "person".upper(): "osoba",
-            "org".upper(): "organizacja",
-            "gpe".upper(): "miejsce",
-            "loc".upper(): "miejsce",
-            "date".upper(): "data",
-            "time".upper(): "data",
-            "cardinal".upper(): "liczba",
-            "quantity".upper(): "liczba",
-            "ordinal".upper(): "liczba",
-            "percent".upper(): "liczba",
-            "money".upper(): "liczba",
+            "person".upper(): "person",
+            "org".upper(): "organization",
+            "gpe".upper(): "location",
+            "loc".upper(): "location",
+            "date".upper(): "date",
+            "time".upper(): "date",
+            "cardinal".upper(): "number",
+            "quantity".upper(): "number",
+            "ordinal".upper(): "number",
+            "percent".upper(): "number",
+            "money".upper(): "number",
             # Possible Polish models
-            "persname": "osoba",
-            "orgname": "organizacja",
-            "geogname": "miejsce",
-            "placename": "miejsce",
-            "num": "liczba",
+            "persname": "person",
+            "orgname": "organization",
+            "geogname": "location",
+            "placename": "location",
+            "num": "number",
         }
         # Try exact
         if label in mapping:
@@ -183,7 +182,7 @@ class FactExtractor:
         import re
         return bool(re.match(r"^[0-9]+([\.,][0-9]+)?(%|/[0-9]+)?$", t))
 
-    # --- Heurystyczna wersja fallback ---
+    # --- Heuristic fallback ---
 
     def _extract_with_heuristics(self, text: str) -> List[FactCandidate]:
         sentences = re.split(r"(?<=[.!?])\s+", text)
@@ -192,7 +191,7 @@ class FactExtractor:
             sentence = sentence.strip()
             if len(sentence) < 30:
                 continue
-            parts = re.split(r"\bjest\b|\bsą\b|\bto\b", sentence, maxsplit=1, flags=re.IGNORECASE)
+            parts = re.split(r"\bis\b|\bare\b|\bwas\b|\bwere\b", sentence, maxsplit=1, flags=re.IGNORECASE)
             if len(parts) == 2:
                 subject, rest = parts
                 subject = subject.strip(" ,:;-")
@@ -204,7 +203,7 @@ class FactExtractor:
                     FactCandidate(
                         text=sentence,
                         subject=subject,
-                        relation="jest",
+                        relation="is",
                         object=object_part,
                         confidence=0.55,
                     )

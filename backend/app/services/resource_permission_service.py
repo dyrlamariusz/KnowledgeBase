@@ -7,7 +7,7 @@ from app.db.database import get_db
 
 
 class ResourcePermissionService:
-    """Serwis do zarządzania uprawnieniami do konkretnych zasobów"""
+    """Service for managing permissions on specific resources"""
     
     def __init__(self, db: Session):
         self.db = db
@@ -22,17 +22,17 @@ class ResourcePermissionService:
         expires_at: Optional[datetime] = None
     ) -> ResourcePermission:
         """
-        Nadaje uprawnienie użytkownikowi do konkretnego zasobu
+        Grants a user a permission on a specific resource
         
         Args:
-            user_id: ID użytkownika
+            user_id: User ID
             resource_type: Typ zasobu (article, fact, entity, etc.)
             resource_id: ID zasobu
             permission_type: Typ uprawnienia (read, write, delete, admin)
-            granted_by_id: ID użytkownika nadającego uprawnienie
-            expires_at: Data wygaśnięcia uprawnienia
+            granted_by_id: ID of the user granting the permission
+            expires_at: Permission expiry date
         """
-        # Sprawdź czy uprawnienie już istnieje
+        # Check whether the permission already exists
         existing = self.get_permission(user_id, resource_type, resource_id, permission_type)
         if existing:
             return existing
@@ -60,7 +60,7 @@ class ResourcePermissionService:
         resource_id: int,
         permission_type: str
     ) -> bool:
-        """Odbiera uprawnienie użytkownikowi"""
+        """Revokes a user's permission"""
         permission = self.get_permission(user_id, resource_type, resource_id, permission_type)
         if permission:
             self.db.delete(permission)
@@ -75,7 +75,7 @@ class ResourcePermissionService:
         resource_id: int,
         permission_type: str
     ) -> Optional[ResourcePermission]:
-        """Pobiera konkretne uprawnienie"""
+        """Returns a specific permission"""
         return (
             self.db.query(ResourcePermissionModel)
             .filter(
@@ -95,35 +95,35 @@ class ResourcePermissionService:
         permission_type: str
     ) -> bool:
         """
-        Sprawdza czy użytkownik ma uprawnienie do zasobu
+        Checks whether a user has a permission on a resource
         
-        Uwzględnia hierarchię uprawnień:
-        - admin ma wszystkie uprawnienia
+        Follows the permission hierarchy:
+        - admin has all permissions
         - write zawiera read
         - delete zawiera write i read
         """
-        # Sprawdź bezpośrednie uprawnienie
+        # Check the direct permission
         permission = self.get_permission(user_id, resource_type, resource_id, permission_type)
         if permission and not self._is_expired(permission):
             return True
         
-        # Sprawdź uprawnienia wyższego poziomu
+        # Check higher-level permissions
         if permission_type == "read":
-            # Sprawdź czy ma write lub delete lub admin
+            # Check for write, delete or admin
             for higher_perm in ["write", "delete", "admin"]:
                 perm = self.get_permission(user_id, resource_type, resource_id, higher_perm)
                 if perm and not self._is_expired(perm):
                     return True
         
         elif permission_type == "write":
-            # Sprawdź czy ma delete lub admin
+            # Check for delete or admin
             for higher_perm in ["delete", "admin"]:
                 perm = self.get_permission(user_id, resource_type, resource_id, higher_perm)
                 if perm and not self._is_expired(perm):
                     return True
         
         elif permission_type == "delete":
-            # Sprawdź czy ma admin
+            # Check for admin
             perm = self.get_permission(user_id, resource_type, resource_id, "admin")
             if perm and not self._is_expired(perm):
                 return True
@@ -131,7 +131,7 @@ class ResourcePermissionService:
         return False
     
     def _is_expired(self, permission: ResourcePermission) -> bool:
-        """Sprawdza czy uprawnienie wygasło"""
+        """Checks whether a permission has expired"""
         if permission.expires_at is None:
             return False
         return datetime.utcnow() > permission.expires_at
@@ -142,7 +142,7 @@ class ResourcePermissionService:
         resource_type: Optional[str] = None,
         include_expired: bool = False
     ) -> List[ResourcePermission]:
-        """Pobiera wszystkie uprawnienia użytkownika"""
+        """Returns all permissions of a user"""
         query = self.db.query(ResourcePermissionModel).filter(
             ResourcePermissionModel.user_id == user_id
         )
@@ -163,7 +163,7 @@ class ResourcePermissionService:
         resource_id: int,
         permission_type: Optional[str] = None
     ) -> List[ResourcePermission]:
-        """Pobiera wszystkie uprawnienia do konkretnego zasobu"""
+        """Returns all permissions on a specific resource"""
         query = self.db.query(ResourcePermissionModel).filter(
             ResourcePermissionModel.resource_type == resource_type,
             ResourcePermissionModel.resource_id == resource_id
@@ -181,7 +181,7 @@ class ResourcePermissionService:
         permission_type: str = "read"
     ) -> List[int]:
         """
-        Pobiera listę ID zasobów, do których użytkownik ma dostęp
+        Returns the IDs of resources the user can access
         """
         permissions = self.get_user_permissions(user_id, resource_type)
         accessible_ids = []
@@ -190,10 +190,10 @@ class ResourcePermissionService:
             if self.has_permission(user_id, resource_type, permission.resource_id, permission_type):
                 accessible_ids.append(permission.resource_id)
         
-        return list(set(accessible_ids))  # Usuń duplikaty
+        return list(set(accessible_ids))  # Remove duplicates
     
     def cleanup_expired_permissions(self) -> int:
-        """Usuwa wygasłe uprawnienia z bazy danych"""
+        """Removes expired permissions from the database"""
         now = datetime.utcnow()
         deleted_count = (
             self.db.query(ResourcePermissionModel)
@@ -208,7 +208,7 @@ class ResourcePermissionService:
 
 
 def get_resource_permission_service(db: Session = None) -> ResourcePermissionService:
-    """Factory function do tworzenia instancji ResourcePermissionService"""
+    """Factory function that creates a ResourcePermissionService instance"""
     if db is None:
         db = next(get_db())
     return ResourcePermissionService(db)

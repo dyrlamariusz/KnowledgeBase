@@ -2,17 +2,17 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Kopiowanie plików zależności
+# Copy dependency manifests
 COPY package.json package-lock.json* ./
 
-# Instalacja zależności
+# Install dependencies
 RUN npm install
 
-# Kopiowanie kodu aplikacji
+# Copy the application code
 COPY . .
 
 # Ekspozycja portu
 EXPOSE 3000
 
-# Uruchomienie aplikacji
+# Start the application
 CMD ["npm", "start"]

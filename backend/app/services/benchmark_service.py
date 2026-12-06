@@ -1,5 +1,5 @@
 """
-Serwis do obsługi benchmarków RAG (RAGBench, FinanceBench)
+Service for RAG benchmarks (RAGBench, FinanceBench)
 """
 
 import json
@@ -20,16 +20,16 @@ from app.services.analytics_service import AnalyticsService
 
 
 class TRACeCalculator:
-    """Kalkulator metryk TRACe"""
+    """TRACe metrics calculator"""
     
     @staticmethod
     def calculate_relevance(retrieved_context: List[str], relevant_spans: List[str]) -> float:
         """
-        Oblicz Relevance - jakość retrievera
+        Computes Relevance - retriever quality
         
         Args:
-            retrieved_context: Lista pobranych fragmentów kontekstu
-            relevant_spans: Lista relevantnych fragmentów z ground truth
+            retrieved_context: List of retrieved context fragments
+            relevant_spans: List of relevant fragments from the ground truth
             
         Returns:
             Relevance score (0-1)
@@ -37,7 +37,7 @@ class TRACeCalculator:
         if not relevant_spans:
             return 0.0
             
-        # Konwersja do setów tokenów dla porównania
+        # Convert to token sets for comparison
         retrieved_tokens = set()
         for context in retrieved_context:
             retrieved_tokens.update(context.lower().split())
@@ -61,7 +61,7 @@ class TRACeCalculator:
         Oblicz Utilization - jak dobrze wykorzystano kontekst
         
         Args:
-            response: Wygenerowana odpowiedź
+            response: Generated answer
             context: Dostarczony kontekst
             
         Returns:
@@ -79,7 +79,7 @@ class TRACeCalculator:
         if not context_tokens:
             return 0.0
             
-        # Odsetek tokenów z kontekstu wykorzystanych w odpowiedzi
+        # Share of context tokens used in the answer
         utilized_tokens = len(response_tokens & context_tokens)
         return utilized_tokens / len(context_tokens)
     
@@ -89,8 +89,8 @@ class TRACeCalculator:
         Oblicz Adherence - faithfulness/unikanie halucynacji
         
         Args:
-            response: Wygenerowana odpowiedź
-            context: Kontekst źródłowy
+            response: Generated answer
+            context: Source context
             
         Returns:
             Adherence score (0-1)
@@ -98,8 +98,8 @@ class TRACeCalculator:
         if not response or not context:
             return 0.0
             
-        # Uproszczona implementacja - w rzeczywistości używałby się LLM-sędzia
-        # lub bardziej zaawansowane metody NLP
+        # Simplified implementation - a real setup would use an LLM judge
+        # or more advanced NLP methods
         
         response_tokens = set(response.lower().split())
         context_tokens = set()
@@ -110,24 +110,24 @@ class TRACeCalculator:
         if not response_tokens:
             return 1.0
             
-        # Odsetek tokenów odpowiedzi, które mają pokrycie w kontekście
+        # Share of answer tokens covered by the context
         supported_tokens = len(response_tokens & context_tokens)
         return supported_tokens / len(response_tokens)
     
     @staticmethod
     def calculate_completeness(response: str, expected_answer: str) -> float:
         """
-        Oblicz Completeness - kompletność odpowiedzi
+        Computes Completeness - answer completeness
         
         Args:
-            response: Wygenerowana odpowiedź
-            expected_answer: Oczekiwana odpowiedź
+            response: Generated answer
+            expected_answer: Expected answer
             
         Returns:
             Completeness score (0-1)
         """
         if not expected_answer:
-            return 1.0  # Brak referencji - zakładamy kompletność
+            return 1.0  # No reference - assume complete
             
         if not response:
             return 0.0
@@ -138,13 +138,13 @@ class TRACeCalculator:
         if not expected_tokens:
             return 1.0
             
-        # Odsetek kluczowych informacji z oczekiwanej odpowiedzi
+        # Share of key information from the expected answer
         covered_tokens = len(response_tokens & expected_tokens)
         return covered_tokens / len(expected_tokens)
 
 
 class BenchmarkService:
-    """Główny serwis do obsługi benchmarków"""
+    """Main benchmark service"""
     
     def __init__(self, search_service: SearchService, analytics_service: AnalyticsService):
         self.search_service = search_service
@@ -153,24 +153,24 @@ class BenchmarkService:
         
     async def load_ragbench_dataset(self, domain: str, dataset_path: str) -> BenchmarkDataset:
         """
-        Załaduj dataset RAGBench dla wybranej domeny
+        Loads the RAGBench dataset for the selected domain
         
         Args:
-            domain: Nazwa domeny (finqa, tat-qa, techqa, cuad)
-            dataset_path: Ścieżka do plików datasetu
+            domain: Domain name (finqa, tat-qa, techqa, cuad)
+            dataset_path: Path to the dataset files
             
         Returns:
-            Informacje o załadowanym datasecie
+            Information about the loaded dataset
         """
         if domain not in RAGBENCH_DOMAINS:
             raise ValueError(f"Nieznana domena: {domain}")
             
         domain_info = RAGBENCH_DOMAINS[domain]
         
-        # Załaduj pliki datasetu
+        # Load the dataset files
         dataset_files = self._load_dataset_files(dataset_path, domain)
         
-        # Utwórz wpis w bazie
+        # Create a database record
         dataset = BenchmarkDataset(
             name=f"ragbench_{domain}",
             domain=domain,
@@ -181,10 +181,10 @@ class BenchmarkService:
             description=domain_info["description"]
         )
         
-        # Indeksuj dokumenty w systemie
+        # Index the documents in the system
         await self._index_documents(dataset_files["documents"])
         
-        # Załaduj zapytania z ground truth
+        # Load the queries with ground truth
         await self._load_queries_with_ground_truth(dataset, dataset_files["queries"])
         
         dataset.is_indexed = True
@@ -200,18 +200,18 @@ class BenchmarkService:
         max_queries: int = 100
     ) -> BenchmarkEvaluationResponse:
         """
-        Ewaluuj politykę RAG na benchmarku
+        Evaluates a RAG policy on a benchmark
         
         Args:
-            benchmark_name: Nazwa benchmarku (ragbench, financebench)
-            domain: Domena (dla RAGBench)
-            policy: Polityka RAG (text, facts, graph)
-            max_queries: Maksymalna liczba zapytań do ewaluacji
+            benchmark_name: Benchmark name (ragbench, financebench)
+            domain: Domain (for RAGBench)
+            policy: RAG policy (text, facts, graph)
+            max_queries: Maximum number of queries to evaluate
             
         Returns:
-            Wyniki ewaluacji
+            Evaluation results
         """
-        # Pobierz zapytania z benchmarku
+        # Load the benchmark queries
         queries = await self._get_benchmark_queries(benchmark_name, domain, max_queries)
         
         # Inicjalizuj metryki
@@ -221,7 +221,7 @@ class BenchmarkService:
         
         for query in queries:
             try:
-                # Wykonaj zapytanie przez system RAG
+                # Run the query through the RAG system
                 start_time = datetime.now()
                 
                 result = await self.search_service.search(
@@ -237,7 +237,7 @@ class BenchmarkService:
                 trace_metrics = self._calculate_trace_metrics(query, result)
                 trace_scores.append(trace_metrics)
                 
-                # Zbierz metryki wydajności
+                # Collect performance metrics
                 perf_metrics = {
                     "latency": latency,
                     "tokens": result.get("tokens_used", 0),
@@ -248,14 +248,14 @@ class BenchmarkService:
                 successful_queries += 1
                 
             except Exception as e:
-                print(f"Błąd podczas przetwarzania zapytania {query.query_id}: {e}")
+                print(f"Error while processing query {query.query_id}: {e}")
                 continue
         
-        # Agreguj wyniki
+        # Aggregate the results
         avg_trace = self._aggregate_trace_metrics(trace_scores)
         avg_performance = self._aggregate_performance_metrics(performance_metrics)
         
-        # Zapisz wyniki do bazy
+        # Save the results to the database
         result_record = BenchmarkResult(
             benchmark_name=benchmark_name,
             domain=domain,
@@ -290,15 +290,15 @@ class BenchmarkService:
         policies: List[str] = ["text", "facts", "graph"]
     ) -> DomainComparisonResult:
         """
-        Porównaj różne polityki RAG na tym samym benchmarku
+        Compares RAG policies on the same benchmark
         
         Args:
-            benchmark_name: Nazwa benchmarku
+            benchmark_name: Benchmark name
             domain: Domena
-            policies: Lista polityk do porównania
+            policies: List of policies to compare
             
         Returns:
-            Wyniki porównania
+            Comparison results
         """
         policy_results = []
         baseline_result = None
@@ -314,11 +314,11 @@ class BenchmarkService:
                 performance_metrics=result.performance_metrics
             )
             
-            # Ustaw baseline (Text-RAG)
+            # Set the baseline (Text-RAG)
             if policy == "text":
                 baseline_result = result
             elif baseline_result:
-                # Oblicz delty względem baseline
+                # Compute deltas against the baseline
                 policy_comparison.adherence_delta = (
                     (result.trace_metrics.adherence - baseline_result.trace_metrics.adherence) 
                     / baseline_result.trace_metrics.adherence * 100
@@ -347,28 +347,28 @@ class BenchmarkService:
         include_financebench: bool = True
     ) -> BenchmarkSummaryReport:
         """
-        Wygeneruj kompletny raport z wyników benchmarków
+        Generates a full benchmark report
         
         Args:
-            ragbench_domains: Domeny RAGBench do uwzględnienia
-            include_financebench: Czy uwzględnić FinanceBench
+            ragbench_domains: RAGBench domains to include
+            include_financebench: Whether to include FinanceBench
             
         Returns:
-            Raport podsumowujący
+            Summary report
         """
-        # Wyniki RAGBench
+        # RAGBench results
         ragbench_results = []
         for domain in ragbench_domains:
             domain_result = await self.compare_policies("ragbench", domain)
             ragbench_results.append(domain_result)
         
-        # Wyniki FinanceBench
+        # FinanceBench results
         financebench_results = []
         if include_financebench:
             fb_result = await self.compare_policies("financebench", "finance")
             financebench_results = fb_result.policies
         
-        # Analiza porównawcza z literaturą
+        # Comparison with the literature
         literature_comparison = self._analyze_literature_comparison(
             ragbench_results, financebench_results
         )
@@ -389,7 +389,7 @@ class BenchmarkService:
         )
     
     def _calculate_trace_metrics(self, query: BenchmarkQuery, result: Dict[str, Any]) -> TRACeMetrics:
-        """Oblicz metryki TRACe dla pojedynczego zapytania"""
+        """Computes TRACe metrics for a single query"""
         
         retrieved_context = result.get("context", [])
         response = result.get("response", "")
@@ -418,7 +418,7 @@ class BenchmarkService:
         )
     
     def _aggregate_trace_metrics(self, trace_scores: List[TRACeMetrics]) -> TRACeMetrics:
-        """Agreguj metryki TRACe z wielu zapytań"""
+        """Aggregates TRACe metrics from many queries"""
         if not trace_scores:
             return TRACeMetrics(relevance=0, utilization=0, adherence=0, completeness=0)
         
@@ -430,7 +430,7 @@ class BenchmarkService:
         )
     
     def _aggregate_performance_metrics(self, perf_metrics: List[Dict]) -> PerformanceMetrics:
-        """Agreguj metryki wydajności"""
+        """Aggregates performance metrics"""
         if not perf_metrics:
             return PerformanceMetrics(
                 latency_p50=0, latency_p95=0, avg_search_time=0,
@@ -453,9 +453,9 @@ class BenchmarkService:
         ragbench_results: List[DomainComparisonResult],
         financebench_results: List[PolicyComparisonResult]
     ) -> Dict[str, Any]:
-        """Analiza porównawcza z literaturą (GraphRAG)"""
+        """Comparison with the literature (GraphRAG)"""
         
-        # Znajdź wyniki Graph-RAG vs Text-RAG
+        # Find Graph-RAG vs Text-RAG results
         graph_vs_text = {}
         
         for domain_result in ragbench_results:
@@ -481,10 +481,10 @@ class BenchmarkService:
         return {
             "graph_vs_text_comparison": graph_vs_text,
             "literature_benchmarks": {
-                "graphrag_hallucination_reduction": 6.0,  # % z literatury
-                "graphrag_token_reduction": 80.0          # % z literatury
+                "graphrag_hallucination_reduction": 6.0,  # % from the literature
+                "graphrag_token_reduction": 80.0          # % from the literature
             },
-            "consistency_analysis": "Trendy zgodne z literaturą GraphRAG"
+            "consistency_analysis": "Trends consistent with the GraphRAG literature"
         }
     
     def _extract_key_findings(
@@ -492,10 +492,10 @@ class BenchmarkService:
         ragbench_results: List[DomainComparisonResult],
         financebench_results: List[PolicyComparisonResult]
     ) -> List[str]:
-        """Wyciągnij kluczowe wnioski z wyników"""
+        """Extracts key findings from the results"""
         findings = []
         
-        # Analiza adherence
+        # Adherence analysis
         avg_adherence_by_policy = {}
         for domain in ragbench_results:
             for policy in domain.policies:
@@ -506,11 +506,11 @@ class BenchmarkService:
         for policy, scores in avg_adherence_by_policy.items():
             avg_score = np.mean(scores)
             if avg_score >= PERFORMANCE_SLO["min_adherence"]:
-                findings.append(f"{policy.title()}-RAG osiąga adherence {avg_score:.3f} (≥{PERFORMANCE_SLO['min_adherence']})")
+                findings.append(f"{policy.title()}-RAG reaches adherence {avg_score:.3f} (≥{PERFORMANCE_SLO['min_adherence']})")
         
-        # Analiza tokenów
+        # Token analysis
         if "facts" in avg_adherence_by_policy and "text" in avg_adherence_by_policy:
-            findings.append("Facts-RAG redukuje zużycie tokenów względem Text-RAG")
+            findings.append("Facts-RAG uses fewer tokens than Text-RAG")
         
         return findings
     
@@ -519,33 +519,33 @@ class BenchmarkService:
         ragbench_results: List[DomainComparisonResult],
         financebench_results: List[PolicyComparisonResult]
     ) -> List[str]:
-        """Wygeneruj rekomendacje na podstawie wyników"""
+        """Generates recommendations from the results"""
         recommendations = []
         
-        recommendations.append("Graph-RAG zalecany dla zapytań wymagających multi-hop reasoning")
-        recommendations.append("Facts-RAG optymalny dla redukcji kosztów przy zachowaniu jakości")
-        recommendations.append("Text-RAG jako baseline dla prostych zapytań faktograficznych")
+        recommendations.append("Graph-RAG recommended for queries that need multi-hop reasoning")
+        recommendations.append("Facts-RAG is best for cutting costs while keeping quality")
+        recommendations.append("Text-RAG as the baseline for simple factual queries")
         
         return recommendations
     
-    # Metody pomocnicze (placeholder implementations)
+    # Helper methods (placeholder implementations)
     
     def _load_dataset_files(self, dataset_path: str, domain: str) -> Dict[str, List]:
-        """Załaduj pliki datasetu z dysku"""
-        # Placeholder - w rzeczywistości ładowałby pliki JSON/CSV
+        """Loads the dataset files from disk"""
+        # Placeholder - would load JSON/CSV files
         return {
             "documents": [],
             "queries": []
         }
     
     async def _index_documents(self, documents: List[Dict]):
-        """Indeksuj dokumenty w systemie"""
-        # Placeholder - wykorzystałby istniejący system indeksacji
+        """Indexes the documents in the system"""
+        # Placeholder - would use the existing indexing pipeline
         pass
     
     async def _load_queries_with_ground_truth(self, dataset: BenchmarkDataset, queries: List[Dict]):
-        """Załaduj zapytania z etykietami ground truth"""
-        # Placeholder - zapisałby do BenchmarkQuery
+        """Loads queries with ground truth labels"""
+        # Placeholder - would write to BenchmarkQuery
         pass
     
     async def _get_benchmark_queries(
@@ -554,6 +554,6 @@ class BenchmarkService:
         domain: Optional[str], 
         max_queries: int
     ) -> List[BenchmarkQuery]:
-        """Pobierz zapytania z benchmarku"""
-        # Placeholder - pobierałby z bazy danych
+        """Loads the benchmark queries"""
+        # Placeholder - would read from the database
         return []

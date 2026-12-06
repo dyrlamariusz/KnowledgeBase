@@ -118,14 +118,14 @@ function TabPanel(props: TabPanelProps) {
 const MOCK_USERS: User[] = [
   {
     id: 1,
-    username: 'aktywny_user',
-    email: 'aktywny@example.com',
+    username: 'active_user',
+    email: 'active@example.com',
     role: 'USER',
     is_active: true,
     is_verified: true,
     created_at: '2024-01-15T00:00:00Z',
     updated_at: '2024-01-20T00:00:00Z',
-    full_name: 'Aktywny Użytkownik',
+    full_name: 'Active User',
     last_login: '2024-01-21T14:30:00Z',
   },
 ];
@@ -163,7 +163,7 @@ const AdminPanel: React.FC = () => {
       setError(null);
     } catch (err) {
       console.error('Error loading users:', err);
-      setError('Błąd podczas ładowania użytkowników. Wyświetlam dane przykładowe.');
+      setError('Error while loading users. Showing sample data.');
       setUsers((prev) => (prev.length ? prev : MOCK_USERS));
     } finally {
       setLoading(false);
@@ -172,7 +172,7 @@ const AdminPanel: React.FC = () => {
 
   const loadSystemStats = useCallback(async () => {
     try {
-      // Pobierz statystyki systemu
+      // Load system statistics
       const token = localStorage.getItem('auth_token');
       const headers: Record<string, string> = {};
       if (token) {
@@ -209,7 +209,7 @@ const AdminPanel: React.FC = () => {
       });
     } catch (err) {
       console.error('Error loading system stats:', err);
-      // Fallback do danych przykładowych
+      // Fall back to sample data
       setSystemStats({
         system_status: 'healthy',
         uptime: '24h 15m',
@@ -247,10 +247,10 @@ const AdminPanel: React.FC = () => {
   const saveRagSettings = async () => {
     try {
       setSubmitting(true);
-      // Tutaj można dodać wywołanie API do zapisania ustawień RAG
-      setSuccess('Ustawienia RAG zostały zapisane');
+      // An API call to save the RAG settings can go here
+      setSuccess('RAG settings saved');
     } catch (err) {
-      setError('Błąd podczas zapisywania ustawień RAG');
+      setError('Error while saving RAG settings');
     } finally {
       setSubmitting(false);
     }
@@ -312,10 +312,10 @@ const AdminPanel: React.FC = () => {
         }
 
         await authService.updateUser(editingUser.id, updateData);
-        setSuccess('Użytkownik został zaktualizowany');
+        setSuccess('User updated');
       } else {
         if (!formData.password.trim()) {
-          setError('Hasło jest wymagane przy tworzeniu nowego użytkownika');
+          setError('A password is required for a new user');
           return;
         }
 
@@ -327,14 +327,14 @@ const AdminPanel: React.FC = () => {
         };
 
         await authService.createUser(createData);
-        setSuccess('Użytkownik został utworzony');
+        setSuccess('User created');
       }
 
       await loadUsers();
       handleCloseDialog();
     } catch (err) {
       console.error('Error saving user:', err);
-      setError('Błąd podczas zapisywania użytkownika');
+      setError('Error while saving the user');
     } finally {
       setSubmitting(false);
     }
@@ -345,10 +345,10 @@ const AdminPanel: React.FC = () => {
       setSubmitting(true);
       await authService.deleteUser(userId);
       await loadUsers();
-      setSuccess('Użytkownik został usunięty');
+      setSuccess('User deleted');
     } catch (err) {
       console.error('Error deleting user:', err);
-      setError('Błąd podczas usuwania użytkownika');
+      setError('Error while deleting the user');
     } finally {
       setSubmitting(false);
     }
@@ -369,12 +369,12 @@ const AdminPanel: React.FC = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
         <AdminIcon sx={{ mr: 2, fontSize: 32 }} />
         <Typography variant="h4" component="h1">
-          Panel Administracyjny
+          Admin Panel
         </Typography>
       </Box>
 
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Centralny panel zarządzania systemem - użytkownicy, statystyki, monitoring i kluczowe ustawienia
+        Central system management - users, statistics, monitoring and key settings
       </Typography>
 
       {error && (
@@ -396,26 +396,26 @@ const AdminPanel: React.FC = () => {
           aria-label="admin panel tabs"
           sx={{ borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab icon={<DashboardIcon />} label="Przegląd systemu" />
-          <Tab icon={<GroupIcon />} label="Zarządzanie użytkownikami" />
-          <Tab icon={<TuneIcon />} label="Szybkie ustawienia RAG" />
+          <Tab icon={<DashboardIcon />} label="System overview" />
+          <Tab icon={<GroupIcon />} label="User management" />
+          <Tab icon={<TuneIcon />} label="Quick RAG settings" />
           <Tab icon={<MonitoringIcon />} label="Monitoring" />
         </Tabs>
 
-        {/* Tab 1: Przegląd systemu */}
+        {/* Tab 1: System overview */}
         <TabPanel value={tabValue} index={0}>
           {systemStats && (
             <Grid container spacing={3}>
-              {/* Status systemu */}
+              {/* System status */}
               <Grid item xs={12}>
                 <Card>
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                       <ComputerIcon sx={{ mr: 2, color: 'primary.main' }} />
-                      <Typography variant="h6">Status systemu</Typography>
+                      <Typography variant="h6">System status</Typography>
                       <Chip
-                        label={systemStats.system_status === 'healthy' ? 'Zdrowy' : 
-                               systemStats.system_status === 'warning' ? 'Ostrzeżenie' : 'Krytyczny'}
+                        label={systemStats.system_status === 'healthy' ? 'Healthy' : 
+                               systemStats.system_status === 'warning' ? 'Warning' : 'Critical'}
                         color={systemStats.system_status === 'healthy' ? 'success' : 
                                systemStats.system_status === 'warning' ? 'warning' : 'error'}
                         sx={{ ml: 'auto' }}
@@ -453,7 +453,7 @@ const AdminPanel: React.FC = () => {
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                       <MemoryIcon sx={{ mr: 2, color: 'warning.main' }} />
-                      <Typography variant="h6">Pamięć</Typography>
+                      <Typography variant="h6">Memory</Typography>
                     </Box>
                     <Typography variant="h4" color="primary">
                       {systemStats.memory_usage_percent}%
@@ -472,7 +472,7 @@ const AdminPanel: React.FC = () => {
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                       <DatabaseIcon sx={{ mr: 2, color: 'success.main' }} />
-                      <Typography variant="h6">Dysk</Typography>
+                      <Typography variant="h6">Disk</Typography>
                     </Box>
                     <Typography variant="h4" color="primary">
                       {systemStats.disk_usage_percent}%
@@ -486,13 +486,13 @@ const AdminPanel: React.FC = () => {
                 </Card>
               </Grid>
 
-              {/* Statystyki użytkowników */}
+              {/* User statistics */}
               <Grid item xs={12} md={6}>
                 <Card>
                   <CardContent>
                     <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <GroupIcon color="primary" />
-                      Użytkownicy
+                      Users
                     </Typography>
                     <Grid container spacing={2}>
                       <Grid item xs={4}>
@@ -501,7 +501,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.total_users}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Wszyscy
+                            All
                           </Typography>
                         </Box>
                       </Grid>
@@ -511,7 +511,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.active_users}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Aktywni
+                            Active
                           </Typography>
                         </Box>
                       </Grid>
@@ -521,7 +521,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.admin_users}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Admini
+                            Admins
                           </Typography>
                         </Box>
                       </Grid>
@@ -536,7 +536,7 @@ const AdminPanel: React.FC = () => {
                   <CardContent>
                     <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <SearchIcon color="primary" />
-                      Aktywność RAG
+                      RAG activity
                     </Typography>
                     <Grid container spacing={2}>
                       <Grid item xs={6}>
@@ -545,7 +545,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.queries_today}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Zapytania dziś
+                            Queries today
                           </Typography>
                         </Box>
                       </Grid>
@@ -555,7 +555,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.avg_response_time}ms
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Śr. czas odpowiedzi
+                            Avg. response time
                           </Typography>
                         </Box>
                       </Grid>
@@ -564,13 +564,13 @@ const AdminPanel: React.FC = () => {
                 </Card>
               </Grid>
 
-              {/* Baza wiedzy */}
+              {/* Knowledge base */}
               <Grid item xs={12}>
                 <Card>
                   <CardContent>
                     <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <DatabaseIcon color="primary" />
-                      Baza wiedzy
+                      Knowledge base
                     </Typography>
                     <Grid container spacing={3}>
                       <Grid item xs={6} md={2.4}>
@@ -579,7 +579,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.article_count}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Dokumenty
+                            Documents
                           </Typography>
                         </Box>
                       </Grid>
@@ -589,7 +589,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.fragment_count}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Fragmenty
+                            Fragments
                           </Typography>
                         </Box>
                       </Grid>
@@ -599,7 +599,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.fact_count}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Fakty
+                            Facts
                           </Typography>
                         </Box>
                       </Grid>
@@ -609,7 +609,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.entity_count}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Encje
+                            Entities
                           </Typography>
                         </Box>
                       </Grid>
@@ -619,7 +619,7 @@ const AdminPanel: React.FC = () => {
                             {systemStats.relation_count}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Relacje
+                            Relations
                           </Typography>
                         </Box>
                       </Grid>
@@ -631,12 +631,12 @@ const AdminPanel: React.FC = () => {
           )}
         </TabPanel>
 
-        {/* Tab 2: Zarządzanie użytkownikami */}
+        {/* Tab 2: User management */}
         <TabPanel value={tabValue} index={1}>
           <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6">Zarządzanie użytkownikami</Typography>
+            <Typography variant="h6">User management</Typography>
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => handleOpenDialog()}>
-              Dodaj użytkownika
+              Add user
             </Button>
           </Box>
 
@@ -645,11 +645,11 @@ const AdminPanel: React.FC = () => {
               <TableHead>
                 <TableRow>
                   <TableCell>ID</TableCell>
-                  <TableCell>Nazwa użytkownika</TableCell>
+                  <TableCell>Username</TableCell>
                   <TableCell>Email</TableCell>
-                  <TableCell>Rola</TableCell>
-                  <TableCell>Data utworzenia</TableCell>
-                  <TableCell align="right">Akcje</TableCell>
+                  <TableCell>Role</TableCell>
+                  <TableCell>Created</TableCell>
+                  <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -664,8 +664,8 @@ const AdminPanel: React.FC = () => {
                           userItem.role === 'ADMINISTRATOR'
                             ? 'Administrator'
                             : userItem.role === 'EDITOR'
-                            ? 'Edytor'
-                            : 'Użytkownik'
+                            ? 'Editor'
+                            : 'User'
                         }
                         color={
                           userItem.role === 'ADMINISTRATOR'
@@ -679,7 +679,7 @@ const AdminPanel: React.FC = () => {
                     </TableCell>
                     <TableCell>
                       {userItem.created_at
-                        ? new Date(userItem.created_at).toLocaleDateString('pl-PL')
+                        ? new Date(userItem.created_at).toLocaleDateString('en-GB')
                         : '—'}
                     </TableCell>
                     <TableCell align="right">
@@ -702,16 +702,16 @@ const AdminPanel: React.FC = () => {
           </TableContainer>
         </TabPanel>
 
-        {/* Tab 3: Szybkie ustawienia RAG */}
+        {/* Tab 3: Quick RAG settings */}
         <TabPanel value={tabValue} index={2}>
           <Grid container spacing={3}>
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <TuneIcon color="primary" />
-                Kluczowe ustawienia RAG
+                Key RAG settings
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Szybka konfiguracja najważniejszych parametrów systemu RAG
+                Quick configuration of the most important RAG parameters
               </Typography>
             </Grid>
 
@@ -719,12 +719,12 @@ const AdminPanel: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Parametry wyszukiwania
+                    Search parameters
                   </Typography>
                   <Box sx={{ mt: 2 }}>
                     <TextField
                       fullWidth
-                      label="Rozmiar fragmentu"
+                      label="Chunk size"
                       type="number"
                       value={ragSettings.chunk_size}
                       onChange={(e) => handleRagSettingChange('chunk_size', parseInt(e.target.value))}
@@ -732,7 +732,7 @@ const AdminPanel: React.FC = () => {
                     />
                     <TextField
                       fullWidth
-                      label="Maksymalna liczba wyników"
+                      label="Maximum number of results"
                       type="number"
                       value={ragSettings.max_results}
                       onChange={(e) => handleRagSettingChange('max_results', parseInt(e.target.value))}
@@ -740,7 +740,7 @@ const AdminPanel: React.FC = () => {
                     />
                     <Box sx={{ px: 2, mb: 2 }}>
                       <Typography gutterBottom>
-                        Próg podobieństwa: {ragSettings.similarity_threshold}
+                        Similarity threshold: {ragSettings.similarity_threshold}
                       </Typography>
                       <Box sx={{ px: 1 }}>
                         <input
@@ -763,12 +763,12 @@ const AdminPanel: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Ustawienia modelu
+                    Model settings
                   </Typography>
                   <Box sx={{ mt: 2 }}>
                     <Box sx={{ px: 2, mb: 2 }}>
                       <Typography gutterBottom>
-                        Temperatura: {ragSettings.temperature}
+                        Temperature: {ragSettings.temperature}
                       </Typography>
                       <Box sx={{ px: 1 }}>
                         <input
@@ -789,7 +789,7 @@ const AdminPanel: React.FC = () => {
                           onChange={(e) => handleRagSettingChange('cache_enabled', e.target.checked)}
                         />
                       }
-                      label="Cache'owanie włączone"
+                      label="Caching enabled"
                       sx={{ mb: 1 }}
                     />
                     <FormControlLabel
@@ -799,7 +799,7 @@ const AdminPanel: React.FC = () => {
                           onChange={(e) => handleRagSettingChange('parallel_processing', e.target.checked)}
                         />
                       }
-                      label="Przetwarzanie równoległe"
+                      label="Parallel processing"
                     />
                   </Box>
                 </CardContent>
@@ -816,10 +816,10 @@ const AdminPanel: React.FC = () => {
                   cache_enabled: true,
                   parallel_processing: true,
                 })}>
-                  Przywróć domyślne
+                  Restore defaults
                 </Button>
                 <Button variant="contained" onClick={saveRagSettings} disabled={submitting}>
-                  Zapisz ustawienia
+                  Save settings
                 </Button>
               </Box>
             </Grid>
@@ -832,7 +832,7 @@ const AdminPanel: React.FC = () => {
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <MonitoringIcon color="primary" />
-                Monitoring systemu
+                System monitoring
               </Typography>
             </Grid>
 
@@ -842,23 +842,23 @@ const AdminPanel: React.FC = () => {
                   <Card>
                     <CardContent>
                       <Typography variant="h6" gutterBottom>
-                        Wydajność
+                        Performance
                       </Typography>
                       <Box sx={{ mt: 2 }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                          <Typography variant="body2">Średni czas odpowiedzi</Typography>
+                          <Typography variant="body2">Average response time</Typography>
                           <Typography variant="body2" color="primary">
                             {systemStats.avg_response_time}ms
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                          <Typography variant="body2">Współczynnik błędów</Typography>
+                          <Typography variant="body2">Error rate</Typography>
                           <Typography variant="body2" color={systemStats.error_rate > 5 ? 'error' : 'success'}>
                             {systemStats.error_rate}%
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <Typography variant="body2">Zapytania dziś</Typography>
+                          <Typography variant="body2">Queries today</Typography>
                           <Typography variant="body2" color="info.main">
                             {systemStats.queries_today}
                           </Typography>
@@ -872,7 +872,7 @@ const AdminPanel: React.FC = () => {
                   <Card>
                     <CardContent>
                       <Typography variant="h6" gutterBottom>
-                        Alerty
+                        Alerts
                       </Typography>
                       <Box sx={{ mt: 2 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -884,8 +884,8 @@ const AdminPanel: React.FC = () => {
                             <ErrorIcon color="error" sx={{ mr: 1 }} />
                           )}
                           <Typography variant="body2">
-                            System: {systemStats.system_status === 'healthy' ? 'Zdrowy' : 
-                                     systemStats.system_status === 'warning' ? 'Ostrzeżenie' : 'Krytyczny'}
+                            System: {systemStats.system_status === 'healthy' ? 'Healthy' : 
+                                     systemStats.system_status === 'warning' ? 'Warning' : 'Critical'}
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -905,7 +905,7 @@ const AdminPanel: React.FC = () => {
                             <WarningIcon color="warning" sx={{ mr: 1 }} />
                           )}
                           <Typography variant="body2">
-                            Pamięć: {systemStats.memory_usage_percent}%
+                            Memory: {systemStats.memory_usage_percent}%
                           </Typography>
                         </Box>
                       </Box>
@@ -917,17 +917,17 @@ const AdminPanel: React.FC = () => {
                   <Card>
                     <CardContent>
                       <Typography variant="h6" gutterBottom>
-                        Szybkie akcje
+                        Quick actions
                       </Typography>
                       <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Button variant="outlined" size="small" startIcon={<AnalyticsIcon />}>
-                          Pełna analityka
+                          Full analytics
                         </Button>
                         <Button variant="outlined" size="small" startIcon={<SettingsIcon />}>
-                          Ustawienia RAG
+                          RAG settings
                         </Button>
                         <Button variant="outlined" size="small" startIcon={<DatabaseIcon />}>
-                          Zarządzaj bazą
+                          Manage knowledge base
                         </Button>
                       </Box>
                     </CardContent>
@@ -940,12 +940,12 @@ const AdminPanel: React.FC = () => {
       </Paper>
 
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingUser ? 'Edytuj użytkownika' : 'Dodaj nowego użytkownika'}</DialogTitle>
+        <DialogTitle>{editingUser ? 'Edit user' : 'Add new user'}</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 1 }}>
             <TextField
               fullWidth
-              label="Nazwa użytkownika"
+              label="Username"
               value={formData.username}
               onChange={(e) => setFormData({ ...formData, username: e.target.value })}
               margin="normal"
@@ -962,7 +962,7 @@ const AdminPanel: React.FC = () => {
             />
             <TextField
               fullWidth
-              label={editingUser ? 'Nowe hasło (opcjonalne)' : 'Hasło'}
+              label={editingUser ? 'New password (optional)' : 'Password'}
               type="password"
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -970,16 +970,16 @@ const AdminPanel: React.FC = () => {
               required={!editingUser}
             />
             <FormControl fullWidth margin="normal">
-              <InputLabel>Rola</InputLabel>
+              <InputLabel>Role</InputLabel>
               <Select
                 value={formData.role}
-                label="Rola"
+                label="Role"
                 onChange={(e) =>
                   setFormData({ ...formData, role: e.target.value as 'USER' | 'EDITOR' | 'ADMINISTRATOR' })
                 }
               >
-                <MenuItem value="USER">Użytkownik</MenuItem>
-                <MenuItem value="EDITOR">Edytor</MenuItem>
+                <MenuItem value="USER">User</MenuItem>
+                <MenuItem value="EDITOR">Editor</MenuItem>
                 <MenuItem value="ADMINISTRATOR">Administrator</MenuItem>
               </Select>
             </FormControl>
@@ -987,10 +987,10 @@ const AdminPanel: React.FC = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDialog} disabled={submitting}>
-            Anuluj
+            Cancel
           </Button>
           <Button onClick={handleSubmit} variant="contained" disabled={submitting}>
-            {editingUser ? 'Aktualizuj' : 'Utwórz'}
+            {editingUser ? 'Update' : 'Create'}
           </Button>
         </DialogActions>
       </Dialog>

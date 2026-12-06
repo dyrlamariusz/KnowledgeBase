@@ -15,39 +15,39 @@ from app.services.fact_service import FactService
 from app.utils.text_chunker import TextChunker
 
 class ArticleService:
-    """Serwis do zarządzania artykułami
+    """Service for managing articles
     
-    Ta klasa jest odpowiedzialna za operacje CRUD na artykułach i ich fragmentach.
+    Handles CRUD operations on articles and their fragments.
     """
     
     def __init__(self, db: Session):
         """Inicjalizacja serwisu
         
         Args:
-            db: Sesja bazy danych
+            db: Database session
         """
         self.db = db
     
     def get_articles(self, skip: int = 0, limit: int = 100) -> List[ArticleModel]:
-        """Pobierz listę artykułów
+        """Returns a list of articles
         
         Args:
-            skip: Liczba artykułów do pominięcia
-            limit: Maksymalna liczba artykułów do zwrócenia
+            skip: Number of articles to skip
+            limit: Maximum number of articles to return
             
         Returns:
-            Lista artykułów
+            List of articles
         """
         return self.db.query(ArticleModel).offset(skip).limit(limit).all()
     
     def get_article(self, article_id: int) -> Optional[ArticleModel]:
-        """Pobierz artykuł po ID
+        """Returns an article by ID
         
         Args:
-            article_id: ID artykułu
+            article_id: Article ID
             
         Returns:
-            Artykuł lub None, jeśli nie znaleziono
+            The article, or None if not found
         """
         return self.db.query(ArticleModel).filter(ArticleModel.id == article_id).first()
     
@@ -61,7 +61,7 @@ class ArticleService:
         author_id: Optional[int] = None,
         tags: Optional[List[str]] = None,
     ) -> ArticleModel:
-        """Utwórz nowy artykuł wraz z fragmentami i indeksacją."""
+        """Creates a new article with its fragments and indexes it."""
 
         file_text = content or ""
         file_type = "text/plain"
@@ -86,7 +86,7 @@ class ArticleService:
             title=title,
             file_path=filename,
             file_type=file_type,
-            status="szkic",
+            status="draft",
             created_by_id=author_id,
             created_by=str(author_id) if author_id else None,
         )
@@ -121,20 +121,20 @@ class ArticleService:
         return article
     
     def update_article(self, article_id: int, article_data: Dict[str, Any]) -> Optional[ArticleModel]:
-        """Aktualizuj artykuł
+        """Updates an article
         
         Args:
-            article_id: ID artykułu
-            article_data: Dane artykułu do aktualizacji
+            article_id: Article ID
+            article_data: Article fields to update
             
         Returns:
-            Zaktualizowany artykuł lub None, jeśli nie znaleziono
+            The updated article, or None if not found
         """
         article = self.get_article(article_id)
         if not article:
             return None
         
-        # Obsługa tagów
+        # Tags
         if "tags" in article_data:
             tags = []
             tag_names = article_data.pop("tags")
@@ -147,7 +147,7 @@ class ArticleService:
                 tags.append(tag)
             article.tags = tags
         
-        # Aktualizacja pozostałych pól
+        # Remaining fields
         for key, value in article_data.items():
             setattr(article, key, value)
         
@@ -156,13 +156,13 @@ class ArticleService:
         return article
     
     def delete_article(self, article_id: int) -> bool:
-        """Usuń artykuł
+        """Deletes an article
         
         Args:
-            article_id: ID artykułu
+            article_id: Article ID
             
         Returns:
-            True, jeśli usunięto, False w przeciwnym razie
+            True if deleted, otherwise False
         """
         article = self.get_article(article_id)
         if not article:
@@ -173,13 +173,13 @@ class ArticleService:
         return True
     
     def get_fragments(self, article_id: int) -> List[FragmentModel]:
-        """Pobierz fragmenty artykułu
+        """Returns the fragments of an article
         
         Args:
-            article_id: ID artykułu
+            article_id: Article ID
             
         Returns:
-            Lista fragmentów
+            List of fragments
         """
         return (
             self.db.query(FragmentModel)
@@ -189,18 +189,18 @@ class ArticleService:
         )
     
     def get_article_fragments(self, article_id: int) -> List[FragmentModel]:
-        """Pobierz fragmenty artykułu (alias dla get_fragments)
+        """Returns the fragments of an article (alias for get_fragments)
         
         Args:
-            article_id: ID artykułu
+            article_id: Article ID
             
         Returns:
-            Lista fragmentów
+            List of fragments
         """
         return self.get_fragments(article_id)
 
     def get_fragment(self, fragment_id: int) -> Optional[FragmentModel]:
-        """Pobierz pojedynczy fragment po ID."""
+        """Returns a single fragment by ID."""
         return (
             self.db.query(FragmentModel)
             .options(joinedload(FragmentModel.article))
@@ -209,10 +209,10 @@ class ArticleService:
         )
     
     def create_fragment(self, fragment_data: Dict[str, Any]) -> FragmentModel:
-        """Utwórz nowy fragment
+        """Creates a new fragment
         
         Args:
-            fragment_data: Dane fragmentu
+            fragment_data: Fragment data
             
         Returns:
             Utworzony fragment
@@ -227,13 +227,13 @@ class ArticleService:
         return fragment
     
     def index_article(self, article_id: int) -> bool:
-        """Indeksuj artykuł dla RAG
+        """Indexes an article for RAG
         
         Args:
-            article_id: ID artykułu
+            article_id: Article ID
             
         Returns:
-            True, jeśli zindeksowano, False w przeciwnym razie
+            True if indexed, otherwise False
         """
         from app.services.fact_service import FactService
         
@@ -241,25 +241,25 @@ class ArticleService:
         if not article:
             return False
         
-        # Oznacz artykuł jako zindeksowany
+        # Mark the article as indexed
         article.indexed = True
         
-        # Pobierz fragmenty artykułu
+        # Load the article fragments
         fragments = self.db.query(FragmentModel).filter(FragmentModel.article_id == article_id).all()
         
-        # Indeksuj każdy fragment
+        # Index each fragment
         fact_service = FactService(self.db)
         for fragment in fragments:
-            # Oznacz fragment jako zindeksowany
+            # Mark the fragment as indexed
             fragment.indexed = True
             
-            # Wyodrębnij fakty z fragmentu
+            # Extract facts from the fragment
             try:
                 facts = fact_service.extract_facts_from_fragment(fragment.id)
                 fragment.facts_extracted = True
                 fragment.fact_count = len(facts)
             except Exception as e:
-                print(f"Błąd podczas ekstrakcji faktów z fragmentu {fragment.id}: {e}")
+                print(f"Error while extracting facts from fragment {fragment.id}: {e}")
                 fragment.facts_extracted = False
                 fragment.fact_count = 0
         
@@ -267,7 +267,7 @@ class ArticleService:
         return True
 
     def _index_fragments(self, fragments: List[FragmentModel], article: ArticleModel) -> None:
-        """Generuje embeddingi fragmentów i zapisuje je w Qdrant."""
+        """Generates fragment embeddings and stores them in Qdrant."""
         embedding_service = get_embedding_service()
         if not embedding_service.is_enabled:
             return
@@ -294,10 +294,10 @@ class ArticleService:
             self.db.commit()
         except Exception as exc:  # pragma: no cover - best effort
             logger = logging.getLogger(__name__)
-            logger.warning("Nie udało się zindeksować fragmentów w Qdrant: %s", exc)
+            logger.warning("Could not index fragments in Qdrant: %s", exc)
     
     def process_article(self, article_id: int) -> Dict[str, Any]:
-        """Uruchamia kompletny pipeline indeksacji dla istniejącego artykułu."""
+        """Runs the full indexing pipeline for an existing article."""
 
         logger = logging.getLogger(__name__)
 
@@ -311,7 +311,7 @@ class ArticleService:
             return {
                 "article_id": article_id,
                 "status": "error",
-                "errors": ["Artykuł nie istnieje"],
+                "errors": ["Article does not exist"],
             }
 
         fragments = list(article.fragments or [])
@@ -342,14 +342,14 @@ class ArticleService:
             )
 
             if not fragments:
-                stats["errors"].append("Brak fragmentów do przetworzenia")
+                stats["errors"].append("No fragments to process")
                 article.status = "error"
                 self.db.commit()
                 return stats
 
             t0 = time.perf_counter()
 
-            # --- Embeddingi ---
+            # --- Embeddings ---
             embedding_service = get_embedding_service()
             fragments_to_embed = [
                 fragment
@@ -364,10 +364,10 @@ class ArticleService:
                 stats["fragments_indexed"] = len(fragments_to_embed)
             elif not embedding_service.is_enabled:
                 stats["warnings"].append(
-                    "EmbeddingService niedostępny – pomijam aktualizację wektorów"
+                    "EmbeddingService unavailable - skipping vector update"
                 )
 
-            # --- Ekstrakcja faktów i aktualizacja grafu ---
+            # --- Fact extraction and graph update ---
             fact_service = FactService(self.db)
             fragments_to_process = [
                 fragment for fragment in fragments if not fragment.facts_extracted
@@ -384,7 +384,7 @@ class ArticleService:
             stats["facts_created"] = created_facts_total
             stats["timings_ms"]["facts"] = int((time.perf_counter() - t_fact_start) * 1000)
 
-            # --- Rozmiar przetworzonej treści ---
+            # --- Size of the processed content ---
             total_chars = sum(len((f.content or "")) for f in fragments)
             total_words = sum(len((f.content or "").split()) for f in fragments)
             stats["sizes"]["chars"] = total_chars

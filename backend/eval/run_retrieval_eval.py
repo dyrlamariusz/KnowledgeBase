@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Ocena retrievalu (nDCG@k, Recall@k, MRR@k) na podstawie zapytań i qrels.
+Retrieval evaluation (nDCG@k, Recall@k, MRR@k) from queries and qrels.
 
-Wejście:
- - queries: TSV (id\tquestion) lub JSONL ([{"id","question"}]).
- - qrels: TSV (qid\tdocid\trel) – rel>0 traktowane jako relevant.
- - id_map: CSV (source_id,article_id,...) – mapuje docid z qrels do article_id w systemie.
+Input:
+ - queries: TSV (id\tquestion) or JSONL ([{"id","question"}]).
+ - qrels: TSV (qid\tdocid\trel) - rel>0 counts as relevant.
+ - id_map: CSV (source_id,article_id,...) - maps qrels docid to article_id in the system.
 
-Uruchamia politykę `text` (TextRAG), pobiera top‑k fragmentów, sprowadza do poziomu article_id
-i liczy metryki na podstawie mapowania docid→article_id.
+Runs the `text` policy (TextRAG), takes the top-k fragments and maps them to article_id
+and computes metrics using the docid→article_id mapping.
 """
 from __future__ import annotations
 
@@ -86,8 +86,8 @@ def load_id_map(path: str) -> Dict[str, str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description='Retrieval eval for TextRAG')
-    ap.add_argument('--queries', required=True, help='Plik zapytań (TSV id\tquestion lub JSONL)')
-    ap.add_argument('--qrels', required=True, help='Plik qrels (TSV qid\tdocid\trel)')
+    ap.add_argument('--queries', required=True, help='Queries file (TSV id\tquestion or JSONL)')
+    ap.add_argument('--qrels', required=True, help='qrels file (TSV qid\tdocid\trel)')
     ap.add_argument('--id-map', required=True, help='CSV mapowania source_id→article_id')
     ap.add_argument('--k', type=int, default=5)
     ap.add_argument('--out', default='eval/retrieval_scores.json')

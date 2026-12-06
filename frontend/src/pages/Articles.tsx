@@ -47,15 +47,15 @@ interface Article {
   created_at: string;
 }
 
-// Funkcja tłumaczenia statusów z angielskiego na polski
+// Display labels for article statuses
 const translateStatus = (status: string): string => {
   const statusTranslations: { [key: string]: string } = {
-    'indexed': 'zindeksowany',
-    'processing': 'przetwarzany',
-    'draft': 'szkic',
-    'active': 'aktywny',
-    'pending': 'oczekujący',
-    'error': 'błąd'
+    'indexed': 'indexed',
+    'processing': 'processing',
+    'draft': 'draft',
+    'active': 'active',
+    'pending': 'pending',
+    'error': 'error'
   };
   
   return statusTranslations[status] || status;
@@ -86,37 +86,37 @@ const Articles: React.FC = () => {
         const articlesData = await articleService.getArticles();
         setArticles(articlesData);
       } catch (err) {
-        console.error('Błąd podczas ładowania artykułów:', err);
-        // Fallback do danych demonstracyjnych
+        console.error('Error while loading articles:', err);
+        // Fall back to demo data
         const demoArticles: Article[] = [
           {
             id: 1,
-            title: 'Wprowadzenie do RAG',
+            title: 'Introduction to RAG',
             source: 'https://example.com/rag-intro',
-            status: 'aktywny',
+            status: 'active',
             indexed: true,
             fragment_count: 12,
-            tags: ['RAG', 'Wprowadzenie', 'AI'],
+            tags: ['RAG', 'Introduction', 'AI'],
             created_at: '2023-05-15T10:30:00Z',
           },
           {
             id: 2,
-            title: 'Architektura systemów RAG',
+            title: 'RAG system architecture',
             source: 'https://example.com/rag-architecture',
-            status: 'aktywny',
+            status: 'active',
             indexed: true,
             fragment_count: 8,
-            tags: ['RAG', 'Architektura', 'System'],
+            tags: ['RAG', 'Architecture', 'System'],
             created_at: '2023-05-16T14:20:00Z',
           },
           {
             id: 3,
-            title: 'Implementacja RAG w praktyce',
+            title: 'Implementing RAG in practice',
             source: 'https://example.com/rag-implementation',
-            status: 'szkic',
+            status: 'draft',
             indexed: false,
             fragment_count: 0,
-            tags: ['RAG', 'Implementacja', 'Praktyka'],
+            tags: ['RAG', 'Implementation', 'Practice'],
             created_at: '2023-05-17T09:15:00Z',
           },
         ];
@@ -157,7 +157,7 @@ const Articles: React.FC = () => {
       const tags = newArticle.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
 
       if (selectedArticle) {
-        // Aktualizacja istniejącego artykułu
+        // Update an existing article
         const updateData: Partial<CreateArticleData> = {
           title: newArticle.title,
           tags,
@@ -172,9 +172,9 @@ const Articles: React.FC = () => {
           article.id === selectedArticle.id ? updatedArticle : article
         ));
       } else {
-        // Dodanie nowego artykułu
+        // Add a new article
         if (!newArticle.file) {
-          setError('Plik jest wymagany przy dodawaniu nowego artykułu');
+          setError('A file is required when adding a new article');
           return;
         }
         
@@ -190,16 +190,16 @@ const Articles: React.FC = () => {
 
       handleCloseDialog();
     } catch (err) {
-      console.error('Błąd podczas zapisywania artykułu:', err);
-      setError('Wystąpił błąd podczas zapisywania artykułu. Spróbuj ponownie.');
+      console.error('Error while saving the article:', err);
+      setError('Something went wrong while saving the article. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteArticle = (id: number): void => {
-    // W rzeczywistej implementacji, tutaj byłoby usuwanie przez API
-    // Dla demonstracji aktualizujemy lokalny stan
+    // A full implementation would delete this through the API
+    // Demo: update the local state
     setArticles(articles.filter(article => article.id !== id));
   };
 
@@ -208,18 +208,18 @@ const Articles: React.FC = () => {
       const result = await articleService.processArticle(id);
       const refreshed = await articleService.getArticles();
       setArticles(refreshed);
-      alert(`Przetwarzanie zakończone. Fakty: ${result.facts_created}, fragmenty: ${result.fragments_processed}.`);
+      alert(`Processing finished. Facts: ${result.facts_created}, fragments: ${result.fragments_processed}.`);
     } catch (e) {
-      alert('Błąd podczas przetwarzania artykułu');
+      alert('Error while processing the article');
     }
   };
 
   const handleRebuildGraph = async (id: number) => {
     try {
       const result = await articleService.rebuildGraph(id);
-      alert(`Przebudowano graf: relacje ${result.relations_upserted}, encje ${result.entities_upserted}.`);
+      alert(`Graph rebuilt: ${result.relations_upserted} relations, ${result.entities_upserted} entities.`);
     } catch (e) {
-      alert('Błąd podczas przebudowy grafu');
+      alert('Error while rebuilding the graph');
     }
   };
 
@@ -244,14 +244,14 @@ const Articles: React.FC = () => {
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">Dokumenty</Typography>
+        <Typography variant="h4">Documents</Typography>
         <Button
           variant="contained"
           color="primary"
           startIcon={<AddIcon />}
           onClick={() => handleOpenDialog()}
         >
-          Dodaj artykuł
+          Add article
         </Button>
       </Box>
 
@@ -261,7 +261,7 @@ const Articles: React.FC = () => {
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Szukaj artykułów"
+                label="Search articles"
                 variant="outlined"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -278,10 +278,10 @@ const Articles: React.FC = () => {
                   onChange={(e) => setStatusFilter(e.target.value)}
                   label="Status"
                 >
-                  <MenuItem value="all">Wszystkie</MenuItem>
-                  <MenuItem value="aktywny">Aktywny</MenuItem>
-            <MenuItem value="oczekujący">Oczekujący</MenuItem>
-            <MenuItem value="szkic">Szkic</MenuItem>
+                  <MenuItem value="all">All</MenuItem>
+                  <MenuItem value="active">Active</MenuItem>
+            <MenuItem value="pending">Pending</MenuItem>
+            <MenuItem value="draft">Draft</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -293,11 +293,11 @@ const Articles: React.FC = () => {
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell>Tytuł</TableCell>
-              <TableCell>Tagi</TableCell>
+              <TableCell>Title</TableCell>
+              <TableCell>Tags</TableCell>
               <TableCell>Status</TableCell>
-              <TableCell>Data utworzenia</TableCell>
-              <TableCell>Akcje</TableCell>
+              <TableCell>Created</TableCell>
+              <TableCell>Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -327,11 +327,11 @@ const Articles: React.FC = () => {
                 </TableCell>
                 <TableCell>
                   <Chip
-                    label={article.indexed ? 'zindeksowany' : translateStatus(article.status)}
+                    label={article.indexed ? 'indexed' : translateStatus(article.status)}
                     color={
                       article.indexed ? 'success' :
-                      translateStatus(article.status) === 'aktywny' ? 'success' :
-                      translateStatus(article.status) === 'oczekujący' || translateStatus(article.status) === 'przetwarzany' ? 'warning' : 'default'
+                      translateStatus(article.status) === 'active' ? 'success' :
+                      translateStatus(article.status) === 'pending' || translateStatus(article.status) === 'processing' ? 'warning' : 'default'
                     }
                     size="small"
                   />
@@ -348,14 +348,14 @@ const Articles: React.FC = () => {
                   </IconButton>
                   <IconButton
                     size="small"
-                    title="Przetwórz artykuł"
+                    title="Process article"
                     onClick={() => handleProcessArticle(article.id)}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
                   </IconButton>
                   <IconButton
                     size="small"
-                    title="Przebuduj graf"
+                    title="Rebuild graph"
                     onClick={() => handleRebuildGraph(article.id)}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M10 3H5a2 2 0 0 0-2 2v5h2V5h5V3m9 0h-5v2h5v5h2V5a2 2 0 0 0-2-2M3 14v5a2 2 0 0 0 2 2h5v-2H5v-5H3m18 5v-5h-2v5h-5v2h5a2 2 0 0 0 2-2Z"/></svg>
@@ -376,7 +376,7 @@ const Articles: React.FC = () => {
 
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
         <DialogTitle>
-          {selectedArticle ? 'Edytuj artykuł' : 'Dodaj nowy artykuł'}
+          {selectedArticle ? 'Edit article' : 'Add new article'}
         </DialogTitle>
         <DialogContent>
           {error && (
@@ -387,7 +387,7 @@ const Articles: React.FC = () => {
           <TextField
             autoFocus
             margin="dense"
-            label="Tytuł"
+            label="Title"
             type="text"
             fullWidth
             variant="outlined"
@@ -397,7 +397,7 @@ const Articles: React.FC = () => {
           />
           <TextField
             margin="dense"
-            label="Źródło"
+            label="Source"
             type="text"
             fullWidth
             variant="outlined"
@@ -407,7 +407,7 @@ const Articles: React.FC = () => {
           />
           <TextField
             margin="dense"
-            label="Tagi (oddzielone przecinkami)"
+            label="Tags (comma-separated)"
             type="text"
             fullWidth
             variant="outlined"
@@ -417,7 +417,7 @@ const Articles: React.FC = () => {
           />
           <Box sx={{ mb: 2 }}>
             <Typography variant="body2" sx={{ mb: 1 }}>
-              Plik artykułu
+              Article file
             </Typography>
             <Button
               variant="outlined"
@@ -429,7 +429,7 @@ const Articles: React.FC = () => {
                 color: newArticle.file ? 'primary.main' : 'text.secondary'
               }}
             >
-              {newArticle.file ? newArticle.file.name : 'Wybierz plik...'}
+              {newArticle.file ? newArticle.file.name : 'Choose file...'}
               <input
                 type="file"
                 hidden
@@ -438,19 +438,19 @@ const Articles: React.FC = () => {
                   const file = e.target.files?.[0] || null;
                   
                   if (file) {
-                    // Walidacja typu pliku
+                    // Validate the file type
                     const allowedTypes = ['text/plain', 'application/pdf', 'application/msword', 
                                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                                         'text/markdown'];
                     if (!allowedTypes.includes(file.type) && !file.name.endsWith('.md')) {
-                      setError('Nieprawidłowy typ pliku. Dozwolone formaty: TXT, PDF, DOC, DOCX, MD');
+                      setError('Invalid file type. Allowed formats: TXT, PDF, DOC, DOCX, MD');
                       return;
                     }
                     
-                    // Walidacja rozmiaru pliku (max 10MB)
+                    // Validate the file size (max 10MB)
                     const maxSize = 10 * 1024 * 1024; // 10MB
                     if (file.size > maxSize) {
-                      setError('Plik jest za duży. Maksymalny rozmiar to 10MB');
+                      setError('The file is too large. The maximum size is 10MB');
                       return;
                     }
                     
@@ -463,13 +463,13 @@ const Articles: React.FC = () => {
             </Button>
             {newArticle.file && (
               <Typography variant="caption" color="textSecondary" sx={{ mt: 0.5, display: 'block' }}>
-                Rozmiar: {(newArticle.file.size / 1024 / 1024).toFixed(2)} MB
+                Size: {(newArticle.file.size / 1024 / 1024).toFixed(2)} MB
               </Typography>
             )}
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Anuluj</Button>
+          <Button onClick={handleCloseDialog}>Cancel</Button>
           <Button
             onClick={handleSaveArticle}
             variant="contained"
@@ -482,7 +482,7 @@ const Articles: React.FC = () => {
                 Zapisywanie...
               </>
             ) : (
-              'Zapisz'
+              'Save'
             )}
           </Button>
         </DialogActions>

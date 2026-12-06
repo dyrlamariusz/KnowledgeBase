@@ -125,7 +125,7 @@ const Benchmarks: React.FC = () => {
       const data = await response.json();
       setDatasets(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error('Błąd podczas ładowania datasetów:', error);
+      console.error('Error while loading datasets:', error);
     }
   };
 
@@ -151,7 +151,7 @@ const Benchmarks: React.FC = () => {
         loadDatasets();
       }
     } catch (error) {
-      console.error('Błąd podczas ładowania datasetu:', error);
+      console.error('Error while loading the dataset:', error);
     } finally {
       setLoading(false);
     }
@@ -178,7 +178,7 @@ const Benchmarks: React.FC = () => {
         loadEvaluationResults();
       }
     } catch (error) {
-      console.error('Błąd podczas ewaluacji:', error);
+      console.error('Error during evaluation:', error);
     } finally {
       setLoading(false);
     }
@@ -204,7 +204,7 @@ const Benchmarks: React.FC = () => {
         setCompareDialog(false);
       }
     } catch (error) {
-      console.error('Błąd podczas porównania:', error);
+      console.error('Error during comparison:', error);
     } finally {
       setLoading(false);
     }
@@ -255,13 +255,13 @@ const Benchmarks: React.FC = () => {
             <Box display="flex" gap={1} mb={1}>
               <Chip label={dataset.domain} size="small" />
               <Chip 
-                label={dataset.is_indexed ? 'Zindeksowany' : 'Nie zindeksowany'} 
+                label={dataset.is_indexed ? 'Indexed' : 'Not indexed'} 
                 size="small" 
                 color={dataset.is_indexed ? 'success' : 'warning'}
               />
             </Box>
             <Typography variant="body2">
-              Dokumenty: {dataset.total_documents} | Zapytania: {dataset.total_queries}
+              Documents: {dataset.total_documents} | Queries: {dataset.total_queries}
             </Typography>
           </Box>
           <Box>
@@ -272,7 +272,7 @@ const Benchmarks: React.FC = () => {
               disabled={!dataset.is_indexed}
               sx={{ mr: 1 }}
             >
-              Reindeksuj
+              Reindex
             </Button>
           </Box>
         </Box>
@@ -284,7 +284,7 @@ const Benchmarks: React.FC = () => {
     <Accordion key={result.domain}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
         <Typography variant="h6">
-          Domena: {result.domain.toUpperCase()}
+          Domain: {result.domain.toUpperCase()}
         </Typography>
       </AccordionSummary>
       <AccordionDetails>
@@ -292,14 +292,14 @@ const Benchmarks: React.FC = () => {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Polityka</TableCell>
+                <TableCell>Policy</TableCell>
                 <TableCell align="center">Adherence</TableCell>
                 <TableCell align="center">Completeness</TableCell>
                 <TableCell align="center">Relevance</TableCell>
                 <TableCell align="center">Utilization</TableCell>
-                <TableCell align="center">Latencja P95</TableCell>
-                <TableCell align="center">Tokeny/Zapytanie</TableCell>
-                <TableCell align="center">Koszt/Zapytanie</TableCell>
+                <TableCell align="center">P95 latency</TableCell>
+                <TableCell align="center">Tokens/Query</TableCell>
+                <TableCell align="center">Cost/Query</TableCell>
                 <TableCell align="center">Δ vs Text</TableCell>
               </TableRow>
             </TableHead>
@@ -359,7 +359,7 @@ const Benchmarks: React.FC = () => {
                         <br />
                         {policy.tokens_delta && (
                           <Typography variant="caption" color={policy.tokens_delta < 0 ? 'success.main' : 'error.main'}>
-                            Tokeny: {policy.tokens_delta > 0 ? '+' : ''}{policy.tokens_delta.toFixed(1)}%
+                            Tokens: {policy.tokens_delta > 0 ? '+' : ''}{policy.tokens_delta.toFixed(1)}%
                           </Typography>
                         )}
                       </Box>
@@ -377,19 +377,19 @@ const Benchmarks: React.FC = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" gutterBottom>
-        Benchmarki RAG
+        RAG benchmarks
       </Typography>
       
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Ewaluacja systemu na standardowych benchmarkach: RAGBench (TRACe) i FinanceBench
+        System evaluation on standard benchmarks: RAGBench (TRACe) and FinanceBench
       </Typography>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         <Tabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
-          <Tab label="Datasety" />
-          <Tab label="Ewaluacja" />
-          <Tab label="Wyniki" />
-          <Tab label="Raporty" />
+          <Tab label="Datasets" />
+          <Tab label="Evaluation" />
+          <Tab label="Results" />
+          <Tab label="Reports" />
         </Tabs>
       </Box>
 
@@ -397,13 +397,13 @@ const Benchmarks: React.FC = () => {
       {activeTab === 0 && (
         <Box>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-            <Typography variant="h5">Dostępne Datasety</Typography>
+            <Typography variant="h5">Available datasets</Typography>
             <Button
               variant="contained"
               startIcon={<CloudUploadIcon />}
               onClick={() => setLoadDatasetDialog(true)}
             >
-              Załaduj Dataset
+              Load dataset
             </Button>
           </Box>
 
@@ -428,10 +428,10 @@ const Benchmarks: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Pojedyncza Ewaluacja
+                    Single evaluation
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    Przetestuj jedną politykę RAG na wybranym benchmarku
+                    Test one RAG policy on the selected benchmark
                   </Typography>
                   <Button
                     variant="contained"
@@ -439,7 +439,7 @@ const Benchmarks: React.FC = () => {
                     onClick={() => setEvaluateDialog(true)}
                     fullWidth
                   >
-                    Uruchom Ewaluację
+                    Run evaluation
                   </Button>
                 </CardContent>
               </Card>
@@ -449,10 +449,10 @@ const Benchmarks: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Porównanie Polityk
+                    Policy comparison
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    Porównaj wszystkie polityki (Text, Facts, Graph) na tym samym datasecie
+                    Compare all policies (Text, Facts, Graph) on the same dataset
                   </Typography>
                   <Button
                     variant="contained"
@@ -460,7 +460,7 @@ const Benchmarks: React.FC = () => {
                     onClick={() => setCompareDialog(true)}
                     fullWidth
                   >
-                    Porównaj Polityki
+                    Compare policies
                   </Button>
                 </CardContent>
               </Card>
@@ -471,12 +471,12 @@ const Benchmarks: React.FC = () => {
             <Card sx={{ mt: 3 }}>
               <CardContent>
                 <Typography variant="h6" gutterBottom>
-                  Status Ewaluacji
+                  Evaluation status
                 </Typography>
                 <Box display="flex" alignItems="center" gap={2} mb={2}>
                   <CircularProgress size={20} />
                   <Typography>
-                    {evaluationStatus.status === 'running' ? 'Trwa ewaluacja...' : 'Zakończono'}
+                    {evaluationStatus.status === 'running' ? 'Evaluation in progress...' : 'Finished'}
                   </Typography>
                 </Box>
                 <LinearProgress 
@@ -485,7 +485,7 @@ const Benchmarks: React.FC = () => {
                   sx={{ mb: 1 }}
                 />
                 <Typography variant="body2" color="text.secondary">
-                  Przetworzono: {evaluationStatus.queries_processed} / {evaluationStatus.total_queries} zapytań
+                  Processed: {evaluationStatus.queries_processed} / {evaluationStatus.total_queries} queries
                 </Typography>
               </CardContent>
             </Card>
@@ -493,22 +493,22 @@ const Benchmarks: React.FC = () => {
         </Box>
       )}
 
-      {/* Tab 2: Wyniki */}
+      {/* Tab 2: Results */}
       {activeTab === 2 && (
         <Box>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-            <Typography variant="h5">Wyniki Porównań</Typography>
+            <Typography variant="h5">Comparison results</Typography>
             <Button
               variant="outlined"
               startIcon={<DownloadIcon />}
             >
-              Eksportuj Wyniki
+              Export results
             </Button>
           </Box>
 
           {evaluationResults.length === 0 ? (
             <Alert severity="info">
-              Brak wyników ewaluacji. Uruchom porównanie polityk w zakładce "Ewaluacja".
+              No evaluation results. Run a policy comparison on the "Evaluation" tab.
             </Alert>
           ) : (
             <Box>
@@ -521,32 +521,32 @@ const Benchmarks: React.FC = () => {
       {/* Tab 3: Raporty */}
       {activeTab === 3 && (
         <Box>
-          <Typography variant="h5" gutterBottom>Raporty Benchmarkowe</Typography>
+          <Typography variant="h5" gutterBottom>Benchmark reports</Typography>
           
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                Raport Komprehensywny
+                Comprehensive report
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Wygeneruj pełny raport porównawczy obejmujący RAGBench i FinanceBench
-                z analizą względem literatury (GraphRAG).
+                Generate a full comparison report covering RAGBench and FinanceBench
+                with a comparison against the literature (GraphRAG).
               </Typography>
               <Button
                 variant="contained"
                 startIcon={<AssessmentIcon />}
                 disabled={loading}
               >
-                Generuj Raport
+                Generate report
               </Button>
             </CardContent>
           </Card>
         </Box>
       )}
 
-      {/* Dialog: Ładowanie Datasetu */}
+      {/* Dialog: Load dataset */}
       <Dialog open={loadDatasetDialog} onClose={() => setLoadDatasetDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Załaduj Dataset Benchmarkowy</DialogTitle>
+        <DialogTitle>Load benchmark dataset</DialogTitle>
         <DialogContent>
           <FormControl fullWidth sx={{ mb: 2, mt: 1 }}>
             <InputLabel>Benchmark</InputLabel>
@@ -561,22 +561,22 @@ const Benchmarks: React.FC = () => {
 
           {selectedBenchmark === 'ragbench' && (
             <FormControl fullWidth sx={{ mb: 2 }}>
-              <InputLabel>Domena</InputLabel>
+              <InputLabel>Domain</InputLabel>
               <Select
                 value={selectedDomain}
                 onChange={(e) => setSelectedDomain(e.target.value)}
               >
-                <MenuItem value="finqa">FinQA - Pytania finansowe</MenuItem>
-                <MenuItem value="tat-qa">TAT-QA - Tabele finansowe</MenuItem>
-                <MenuItem value="techqa">TechQA - Dokumentacja techniczna</MenuItem>
-                <MenuItem value="cuad">CUAD - Dokumenty prawne</MenuItem>
+                <MenuItem value="finqa">FinQA - Financial questions</MenuItem>
+                <MenuItem value="tat-qa">TAT-QA - Financial tables</MenuItem>
+                <MenuItem value="techqa">TechQA - Technical documentation</MenuItem>
+                <MenuItem value="cuad">CUAD - Legal documents</MenuItem>
               </Select>
             </FormControl>
           )}
 
           <TextField
             fullWidth
-            label="Ścieżka do datasetu"
+            label="Dataset path"
             value={datasetPath}
             onChange={(e) => setDatasetPath(e.target.value)}
             placeholder="/path/to/dataset"
@@ -584,16 +584,16 @@ const Benchmarks: React.FC = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setLoadDatasetDialog(false)}>Anuluj</Button>
+          <Button onClick={() => setLoadDatasetDialog(false)}>Cancel</Button>
           <Button onClick={handleLoadDataset} variant="contained" disabled={loading}>
-            {loading ? <CircularProgress size={20} /> : 'Załaduj'}
+            {loading ? <CircularProgress size={20} /> : 'Load'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Dialog: Ewaluacja */}
       <Dialog open={evaluateDialog} onClose={() => setEvaluateDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Uruchom Ewaluację</DialogTitle>
+        <DialogTitle>Run evaluation</DialogTitle>
         <DialogContent>
           <FormControl fullWidth sx={{ mb: 2, mt: 1 }}>
             <InputLabel>Benchmark</InputLabel>
@@ -607,7 +607,7 @@ const Benchmarks: React.FC = () => {
           </FormControl>
 
           <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Domena</InputLabel>
+            <InputLabel>Domain</InputLabel>
             <Select
               value={selectedDomain}
               onChange={(e) => setSelectedDomain(e.target.value)}
@@ -619,7 +619,7 @@ const Benchmarks: React.FC = () => {
           </FormControl>
 
           <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Polityka RAG</InputLabel>
+            <InputLabel>RAG policy</InputLabel>
             <Select
               value={selectedPolicy}
               onChange={(e) => setSelectedPolicy(e.target.value)}
@@ -633,23 +633,23 @@ const Benchmarks: React.FC = () => {
           <TextField
             fullWidth
             type="number"
-            label="Maksymalna liczba zapytań"
+            label="Maximum number of queries"
             value={maxQueries}
             onChange={(e) => setMaxQueries(parseInt(e.target.value))}
             sx={{ mb: 2 }}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setEvaluateDialog(false)}>Anuluj</Button>
+          <Button onClick={() => setEvaluateDialog(false)}>Cancel</Button>
           <Button onClick={handleEvaluatePolicy} variant="contained" disabled={loading}>
-            {loading ? <CircularProgress size={20} /> : 'Uruchom'}
+            {loading ? <CircularProgress size={20} /> : 'Run'}
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Dialog: Porównanie */}
+      {/* Dialog: Comparison */}
       <Dialog open={compareDialog} onClose={() => setCompareDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Porównaj Polityki</DialogTitle>
+        <DialogTitle>Compare policies</DialogTitle>
         <DialogContent>
           <FormControl fullWidth sx={{ mb: 2, mt: 1 }}>
             <InputLabel>Benchmark</InputLabel>
@@ -663,7 +663,7 @@ const Benchmarks: React.FC = () => {
           </FormControl>
 
           <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Domena</InputLabel>
+            <InputLabel>Domain</InputLabel>
             <Select
               value={selectedDomain}
               onChange={(e) => setSelectedDomain(e.target.value)}
@@ -677,20 +677,20 @@ const Benchmarks: React.FC = () => {
           <TextField
             fullWidth
             type="number"
-            label="Zapytań na politykę"
+            label="Queries per policy"
             value={maxQueries}
             onChange={(e) => setMaxQueries(parseInt(e.target.value))}
             sx={{ mb: 2 }}
           />
 
           <Alert severity="info" sx={{ mt: 2 }}>
-            Porównanie obejmie wszystkie polityki: Text-RAG, Facts-RAG, Graph-RAG
+            The comparison covers all policies: Text-RAG, Facts-RAG, Graph-RAG
           </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCompareDialog(false)}>Anuluj</Button>
+          <Button onClick={() => setCompareDialog(false)}>Cancel</Button>
           <Button onClick={handleComparePolicies} variant="contained" disabled={loading}>
-            {loading ? <CircularProgress size={20} /> : 'Porównaj'}
+            {loading ? <CircularProgress size={20} /> : 'Compare'}
           </Button>
         </DialogActions>
       </Dialog>

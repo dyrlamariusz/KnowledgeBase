@@ -8,10 +8,10 @@ from app.core.config import settings
 
 @dataclass
 class RAGSettings:
-    """Konfigurowalne parametry dla polityk RAG.
+    """Configurable parameters for RAG policies.
 
-    Wartości domyślne pochodzą z konfiguracji systemowej (pliku .env) i mogą
-    zostać nadpisane dla pojedynczego zapytania poprzez przekazanie słownika
+    Defaults come from the system configuration (.env file) and can be
+    overridden for a single query by passing a dictionary
     `overrides`.
     """
 
@@ -29,7 +29,7 @@ class RAGSettings:
     embedding_model: str = field(default_factory=lambda: settings.EMBEDDING_MODEL)
     vector_db_path: str = field(default_factory=lambda: settings.VECTOR_DB_PATH)
 
-    # Ustawienia specyficzne dla poszczególnych polityk
+    # Policy-specific settings
     fact_confidence_threshold: float = 0.4
     fact_rerank_top_n: int = 20
     graph_max_depth: int = 3
@@ -38,7 +38,7 @@ class RAGSettings:
 
     personalization: Dict[str, Any] = field(default_factory=dict)
 
-    # Wagi fuzji wyników (hybrydowy RAG)
+    # Result fusion weights (hybrid RAG)
     fusion_w_text: float = 0.5
     fusion_w_facts: float = 0.3
     fusion_w_graph: float = 0.2
@@ -46,7 +46,7 @@ class RAGSettings:
     @classmethod
     def from_overrides(cls, overrides: Optional[Dict[str, Any]] = None) -> "RAGSettings":
         overrides = overrides or {}
-        # Rozdziel pola znane klasie od dodatkowych preferencji użytkownika
+        # Separate known fields from extra user preferences
         field_names = {field.name for field in cls.__dataclass_fields__.values()}  # type: ignore[arg-type]
         kwargs: Dict[str, Any] = {}
         personalization: Dict[str, Any] = {}
@@ -64,7 +64,7 @@ class RAGSettings:
         return instance
 
     def override(self, overrides: Optional[Dict[str, Any]] = None) -> "RAGSettings":
-        """Zwraca nową instancję z nadpisanymi ustawieniami."""
+        """Returns a new instance with the overrides applied."""
         if not overrides:
             return self
         merged = self.to_dict()
@@ -72,6 +72,6 @@ class RAGSettings:
         return RAGSettings.from_overrides(merged)
 
     def to_dict(self) -> Dict[str, Any]:
-        """Konwertuje konfigurację na słownik serializowalny JSON."""
+        """Converts the configuration to a JSON-serialisable dict."""
         data = {field.name: getattr(self, field.name) for field in self.__dataclass_fields__.values()}  # type: ignore[arg-type]
         return data

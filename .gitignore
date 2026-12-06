@@ -88,3 +88,5 @@ Thumbs.db
 *.bak
 *.backup
 backups/
+# Visual Studio
+.vs/

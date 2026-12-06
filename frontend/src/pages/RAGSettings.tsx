@@ -68,27 +68,27 @@ function TabPanel(props: TabPanelProps) {
 }
 
 interface RAGConfiguration {
-  // Podstawowe ustawienia RAG
+  // Basic RAG settings
   chunk_size: number;
   chunk_overlap: number;
   max_tokens: number;
   similarity_threshold: number;
   embedding_model: string;
   
-  // Ustawienia wyszukiwania
+  // Search settings
   max_results: number;
   context_limit: number;
   
-  // Ustawienia wydajności
+  // Performance settings
   cache_enabled: boolean;
   parallel_processing: boolean;
   
-  // Ustawienia modelu
+  // Model settings
   openai_model: string;
   temperature: number;
   max_response_tokens: number;
   
-  // Ustawienia polityk RAG
+  // RAG policy settings
   text_rag_enabled: boolean;
   fact_rag_enabled: boolean;
   graph_rag_enabled: boolean;
@@ -138,8 +138,8 @@ const defaultConfiguration: RAGConfiguration = {
 const defaultPolicies: RAGPolicy[] = [
   {
     id: 'text-rag',
-    name: 'TekstRAG',
-    description: 'Tradycyjne wyszukiwanie oparte na fragmentach tekstu',
+    name: 'TextRAG',
+    description: 'Classic search over text fragments',
     type: 'text',
     enabled: true,
     config: {
@@ -150,8 +150,8 @@ const defaultPolicies: RAGPolicy[] = [
   },
   {
     id: 'fact-rag',
-    name: 'FaktRAG',
-    description: 'Wyszukiwanie oparte na wyekstrahowanych faktach',
+    name: 'FactRAG',
+    description: 'Search over extracted facts',
     type: 'fact',
     enabled: true,
     config: {
@@ -161,8 +161,8 @@ const defaultPolicies: RAGPolicy[] = [
   },
   {
     id: 'graph-rag',
-    name: 'GrafRAG',
-    description: 'Wyszukiwanie wykorzystujące graf wiedzy',
+    name: 'GraphRAG',
+    description: 'Search that uses the knowledge graph',
     type: 'graph',
     enabled: true,
     config: {
@@ -172,8 +172,8 @@ const defaultPolicies: RAGPolicy[] = [
   },
   {
     id: 'hybrid-rag',
-    name: 'HybrydowyRAG',
-    description: 'Kombinacja wszystkich metod RAG',
+    name: 'HybridRAG',
+    description: 'Combination of all RAG methods',
     type: 'hybrid',
     enabled: true,
     config: {
@@ -198,15 +198,15 @@ const RAGSettings: React.FC = () => {
   const loadConfiguration = useCallback(async () => {
     try {
       setLoading(true);
-      // Mock API call - w rzeczywistości tutaj byłoby wywołanie API
+      // Mock API call
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      // Symulacja załadowania konfiguracji
+      // Simulated configuration load
       setConfiguration(defaultConfiguration);
       setPolicies(defaultPolicies);
       setError(null);
     } catch (err) {
-      setError('Błąd podczas ładowania konfiguracji RAG');
+      setError('Error while loading the RAG configuration');
       console.error('Error loading configuration:', err);
     } finally {
       setLoading(false);
@@ -215,7 +215,7 @@ const RAGSettings: React.FC = () => {
 
   useEffect(() => {
     if (!isAdmin()) {
-      setError('Brak uprawnień do zarządzania ustawieniami RAG');
+      setError('You do not have permission to manage RAG settings');
       return;
     }
     void loadConfiguration();
@@ -229,10 +229,10 @@ const RAGSettings: React.FC = () => {
       // Mock API call
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      setSuccess('Konfiguracja RAG została zapisana pomyślnie');
+      setSuccess('RAG configuration saved');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
-      setError('Błąd podczas zapisywania konfiguracji');
+      setError('Error while saving the configuration');
       console.error('Error saving configuration:', err);
     } finally {
       setSaving(false);
@@ -242,7 +242,7 @@ const RAGSettings: React.FC = () => {
   const resetToDefaults = () => {
     setConfiguration(defaultConfiguration);
     setPolicies(defaultPolicies);
-    setSuccess('Przywrócono ustawienia domyślne');
+    setSuccess('Default settings restored');
     setTimeout(() => setSuccess(null), 3000);
   };
 
@@ -269,7 +269,7 @@ const RAGSettings: React.FC = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          Brak uprawnień do zarządzania ustawieniami RAG
+          You do not have permission to manage RAG settings
         </Alert>
       </Box>
     );
@@ -288,12 +288,12 @@ const RAGSettings: React.FC = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
         <TuneIcon sx={{ mr: 2, fontSize: 32 }} />
         <Typography variant="h4" component="h1">
-          Ustawienia RAG
+          RAG settings
         </Typography>
       </Box>
 
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Centralny panel zarządzania wszystkimi ustawieniami systemu Retrieval-Augmented Generation
+        Central panel for all Retrieval-Augmented Generation settings
       </Typography>
 
       {error && (
@@ -315,41 +315,41 @@ const RAGSettings: React.FC = () => {
           aria-label="RAG settings tabs"
           sx={{ borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab icon={<SettingsIcon />} label="Konfiguracja podstawowa" />
-          <Tab icon={<SpeedIcon />} label="Polityki RAG" />
-          <Tab icon={<SecurityIcon />} label="Wydajność" />
+          <Tab icon={<SettingsIcon />} label="Basic configuration" />
+          <Tab icon={<SpeedIcon />} label="RAG policies" />
+          <Tab icon={<SecurityIcon />} label="Performance" />
           <Tab icon={<AnalyticsIcon />} label="Monitoring" />
         </Tabs>
 
-        {/* Tab 1: Konfiguracja podstawowa */}
+        {/* Tab 1: Basic configuration */}
         <TabPanel value={tabValue} index={0}>
           <Grid container spacing={3}>
-            {/* Ustawienia fragmentacji tekstu */}
+            {/* Text chunking settings */}
             <Grid item xs={12}>
               <Accordion defaultExpanded>
                 <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                  <Typography variant="h6">Fragmentacja tekstu</Typography>
+                  <Typography variant="h6">Text chunking</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
                   <Grid container spacing={2}>
                     <Grid item xs={12} md={6}>
                       <TextField
                         fullWidth
-                        label="Rozmiar fragmentu (chunk size)"
+                        label="Chunk size"
                         type="number"
                         value={configuration.chunk_size}
                         onChange={(e) => handleConfigChange('chunk_size', parseInt(e.target.value))}
-                        helperText="Maksymalna liczba znaków w jednym fragmencie tekstu"
+                        helperText="Maximum number of characters in one text fragment"
                       />
                     </Grid>
                     <Grid item xs={12} md={6}>
                       <TextField
                         fullWidth
-                        label="Nakładanie fragmentów (overlap)"
+                        label="Chunk overlap"
                         type="number"
                         value={configuration.chunk_overlap}
                         onChange={(e) => handleConfigChange('chunk_overlap', parseInt(e.target.value))}
-                        helperText="Liczba znaków nakładających się między fragmentami"
+                        helperText="Number of characters shared between fragments"
                       />
                     </Grid>
                   </Grid>
@@ -357,28 +357,28 @@ const RAGSettings: React.FC = () => {
               </Accordion>
             </Grid>
 
-            {/* Ustawienia wyszukiwania */}
+            {/* Search settings */}
             <Grid item xs={12}>
               <Accordion>
                 <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                  <Typography variant="h6">Parametry wyszukiwania</Typography>
+                  <Typography variant="h6">Search parameters</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
                   <Grid container spacing={2}>
                     <Grid item xs={12} md={6}>
                       <TextField
                         fullWidth
-                        label="Maksymalna liczba wyników"
+                        label="Maximum number of results"
                         type="number"
                         value={configuration.max_results}
                         onChange={(e) => handleConfigChange('max_results', parseInt(e.target.value))}
-                        helperText="Liczba fragmentów zwracanych przez wyszukiwanie"
+                        helperText="Number of fragments returned by the search"
                       />
                     </Grid>
                     <Grid item xs={12} md={6}>
                       <Box sx={{ px: 2 }}>
                         <Typography gutterBottom>
-                          Próg podobieństwa: {configuration.similarity_threshold}
+                          Similarity threshold: {configuration.similarity_threshold}
                         </Typography>
                         <Slider
                           value={configuration.similarity_threshold}
@@ -393,7 +393,7 @@ const RAGSettings: React.FC = () => {
                     </Grid>
                     <Grid item xs={12}>
                       <FormControl fullWidth>
-                        <InputLabel>Model embeddings</InputLabel>
+                        <InputLabel>Embedding model</InputLabel>
                         <Select
                           value={configuration.embedding_model}
                           onChange={(e) => handleConfigChange('embedding_model', e.target.value)}
@@ -402,7 +402,7 @@ const RAGSettings: React.FC = () => {
                             all-MiniLM-L6-v2 (szybki)
                           </MenuItem>
                           <MenuItem value="sentence-transformers/all-mpnet-base-v2">
-                            all-mpnet-base-v2 (dokładny)
+                            all-mpnet-base-v2 (accurate)
                           </MenuItem>
                           <MenuItem value="text-embedding-ada-002">
                             OpenAI Ada-002 (premium)
@@ -415,17 +415,17 @@ const RAGSettings: React.FC = () => {
               </Accordion>
             </Grid>
 
-            {/* Ustawienia modelu językowego */}
+            {/* Language model settings */}
             <Grid item xs={12}>
               <Accordion>
                 <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                  <Typography variant="h6">Model językowy</Typography>
+                  <Typography variant="h6">Language model</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
                   <Grid container spacing={2}>
                     <Grid item xs={12} md={6}>
                       <FormControl fullWidth>
-                        <InputLabel>Model OpenAI</InputLabel>
+                        <InputLabel>OpenAI model</InputLabel>
                         <Select
                           value={configuration.openai_model}
                           onChange={(e) => handleConfigChange('openai_model', e.target.value)}
@@ -439,7 +439,7 @@ const RAGSettings: React.FC = () => {
                     <Grid item xs={12} md={6}>
                       <Box sx={{ px: 2 }}>
                         <Typography gutterBottom>
-                          Temperatura: {configuration.temperature}
+                          Temperature: {configuration.temperature}
                         </Typography>
                         <Slider
                           value={configuration.temperature}
@@ -455,11 +455,11 @@ const RAGSettings: React.FC = () => {
                     <Grid item xs={12} md={6}>
                       <TextField
                         fullWidth
-                        label="Maksymalna liczba tokenów odpowiedzi"
+                        label="Maximum answer tokens"
                         type="number"
                         value={configuration.max_response_tokens}
                         onChange={(e) => handleConfigChange('max_response_tokens', parseInt(e.target.value))}
-                        helperText="Limit tokenów dla generowanej odpowiedzi"
+                        helperText="Token limit for the generated answer"
                       />
                     </Grid>
                   </Grid>
@@ -469,15 +469,15 @@ const RAGSettings: React.FC = () => {
           </Grid>
         </TabPanel>
 
-        {/* Tab 2: Polityki RAG */}
+        {/* Tab 2: RAG policies */}
         <TabPanel value={tabValue} index={1}>
           <Grid container spacing={3}>
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom>
-                Dostępne polityki RAG
+                Available RAG policies
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Zarządzaj różnymi strategiami wyszukiwania i generowania odpowiedzi
+                Manage the search and answer generation strategies
               </Typography>
             </Grid>
 
@@ -512,11 +512,11 @@ const RAGSettings: React.FC = () => {
                       {policy.description}
                     </Typography>
                     
-                    {/* Parametry specyficzne dla polityki */}
+                    {/* Policy-specific parameters */}
                     {policy.type === 'fact' && (
                       <Box sx={{ mt: 2 }}>
                         <Typography variant="subtitle2" gutterBottom>
-                          Próg pewności faktów: {configuration.fact_confidence_threshold}
+                          Fact confidence threshold: {configuration.fact_confidence_threshold}
                         </Typography>
                         <Slider
                           value={configuration.fact_confidence_threshold}
@@ -535,7 +535,7 @@ const RAGSettings: React.FC = () => {
                         <TextField
                           fullWidth
                           size="small"
-                          label="Maksymalna głębokość grafu"
+                          label="Maximum graph depth"
                           type="number"
                           value={configuration.graph_max_depth}
                           onChange={(e) => handleConfigChange('graph_max_depth', parseInt(e.target.value))}
@@ -547,14 +547,14 @@ const RAGSettings: React.FC = () => {
                     {policy.type === 'hybrid' && (
                       <Box sx={{ mt: 2 }}>
                         <Typography variant="subtitle2" gutterBottom>
-                          Wagi fuzji
+                          Fusion weights
                         </Typography>
                         <Grid container spacing={1}>
                           <Grid item xs={4}>
                             <TextField
                               fullWidth
                               size="small"
-                              label="Tekst"
+                              label="Text"
                               type="number"
                               inputProps={{ step: 0.1, min: 0, max: 1 }}
                               value={configuration.hybrid_text_weight}
@@ -566,7 +566,7 @@ const RAGSettings: React.FC = () => {
                             <TextField
                               fullWidth
                               size="small"
-                              label="Fakty"
+                              label="Facts"
                               type="number"
                               inputProps={{ step: 0.1, min: 0, max: 1 }}
                               value={configuration.hybrid_fact_weight}
@@ -578,7 +578,7 @@ const RAGSettings: React.FC = () => {
                             <TextField
                               fullWidth
                               size="small"
-                              label="Graf"
+                              label="Graph"
                               type="number"
                               inputProps={{ step: 0.1, min: 0, max: 1 }}
                               value={configuration.hybrid_graph_weight}
@@ -596,12 +596,12 @@ const RAGSettings: React.FC = () => {
           </Grid>
         </TabPanel>
 
-        {/* Tab 3: Wydajność */}
+        {/* Tab 3: Performance */}
         <TabPanel value={tabValue} index={2}>
           <Grid container spacing={3}>
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom>
-                Optymalizacja wydajności
+                Performance tuning
               </Typography>
             </Grid>
 
@@ -618,10 +618,10 @@ const RAGSettings: React.FC = () => {
                         onChange={(e) => handleConfigChange('cache_enabled', e.target.checked)}
                       />
                     }
-                    label="Włącz cache'owanie wyników"
+                    label="Enable result caching"
                   />
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    Przyspieszenie powtarzających się zapytań
+                    Speeds up repeated queries
                   </Typography>
                 </CardContent>
               </Card>
@@ -631,7 +631,7 @@ const RAGSettings: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Przetwarzanie równoległe
+                    Parallel processing
                   </Typography>
                   <FormControlLabel
                     control={
@@ -640,10 +640,10 @@ const RAGSettings: React.FC = () => {
                         onChange={(e) => handleConfigChange('parallel_processing', e.target.checked)}
                       />
                     }
-                    label="Włącz przetwarzanie równoległe"
+                    label="Enable parallel processing"
                   />
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    Równoczesne przetwarzanie wielu fragmentów
+                    Processes many fragments at once
                   </Typography>
                 </CardContent>
               </Card>
@@ -653,27 +653,27 @@ const RAGSettings: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Limity zasobów
+                    Resource limits
                   </Typography>
                   <Grid container spacing={2}>
                     <Grid item xs={12} md={6}>
                       <TextField
                         fullWidth
-                        label="Maksymalna liczba tokenów kontekstu"
+                        label="Maximum context tokens"
                         type="number"
                         value={configuration.max_tokens}
                         onChange={(e) => handleConfigChange('max_tokens', parseInt(e.target.value))}
-                        helperText="Limit tokenów dla całego kontekstu RAG"
+                        helperText="Token limit for the whole RAG context"
                       />
                     </Grid>
                     <Grid item xs={12} md={6}>
                       <TextField
                         fullWidth
-                        label="Limit kontekstu (znaki)"
+                        label="Context limit (characters)"
                         type="number"
                         value={configuration.context_limit}
                         onChange={(e) => handleConfigChange('context_limit', parseInt(e.target.value))}
-                        helperText="Maksymalna długość kontekstu w znakach"
+                        helperText="Maximum context length in characters"
                       />
                     </Grid>
                   </Grid>
@@ -688,10 +688,10 @@ const RAGSettings: React.FC = () => {
           <Grid container spacing={3}>
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom>
-                Metryki i monitoring
+                Metrics and monitoring
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Konfiguracja zbierania metryk i alertów dla systemu RAG
+                Metric collection and alerts for the RAG system
               </Typography>
             </Grid>
 
@@ -699,7 +699,7 @@ const RAGSettings: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Metryki jakości
+                    Quality metrics
                   </Typography>
                   <Box sx={{ mt: 2 }}>
                     <FormControlLabel
@@ -723,7 +723,7 @@ const RAGSettings: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Metryki wydajności
+                    Performance metrics
                   </Typography>
                   <Box sx={{ mt: 2 }}>
                     <FormControlLabel
@@ -747,35 +747,35 @@ const RAGSettings: React.FC = () => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    Alerty i progi
+                    Alerts and thresholds
                   </Typography>
                   <Grid container spacing={2}>
                     <Grid item xs={12} md={4}>
                       <TextField
                         fullWidth
-                        label="Próg czasu odpowiedzi (s)"
+                        label="Response time threshold (s)"
                         type="number"
                         defaultValue={5}
-                        helperText="Alert gdy czas odpowiedzi > próg"
+                        helperText="Alert when response time > threshold"
                       />
                     </Grid>
                     <Grid item xs={12} md={4}>
                       <TextField
                         fullWidth
-                        label="Próg halucynacji"
+                        label="Hallucination threshold"
                         type="number"
                         inputProps={{ step: 0.1, min: 0, max: 1 }}
                         defaultValue={0.3}
-                        helperText="Alert gdy hallucination score > próg"
+                        helperText="Alert when hallucination score > threshold"
                       />
                     </Grid>
                     <Grid item xs={12} md={4}>
                       <TextField
                         fullWidth
-                        label="Próg kosztów dziennych ($)"
+                        label="Daily cost threshold ($)"
                         type="number"
                         defaultValue={100}
-                        helperText="Alert gdy koszt dzienny > próg"
+                        helperText="Alert when daily cost > threshold"
                       />
                     </Grid>
                   </Grid>
@@ -793,7 +793,7 @@ const RAGSettings: React.FC = () => {
           startIcon={<RestoreIcon />}
           onClick={resetToDefaults}
         >
-          Przywróć domyślne
+          Restore defaults
         </Button>
         <Button
           variant="contained"
@@ -801,7 +801,7 @@ const RAGSettings: React.FC = () => {
           onClick={saveConfiguration}
           disabled={saving}
         >
-          {saving ? <CircularProgress size={20} /> : 'Zapisz konfigurację'}
+          {saving ? <CircularProgress size={20} /> : 'Save configuration'}
         </Button>
       </Box>
     </Box>

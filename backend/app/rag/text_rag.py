@@ -13,7 +13,7 @@ from app.rag.base import RAGPolicy
 from app.services.embedding_service import get_embedding_service
 from app.services.llm_service import get_llm_service
 
-try:  # pragma: no cover - w środowisku bez sentence-transformers użyjemy fallbacku
+try:  # pragma: no cover - fall back when sentence-transformers is not installed
     from sentence_transformers import SentenceTransformer  # type: ignore
 except Exception:  # pragma: no cover
     SentenceTransformer = None  # type: ignore
@@ -47,7 +47,7 @@ def _token_similarity(query: str, content: str) -> float:
 
 
 class TextRAG(RAGPolicy):
-    """Implementacja polityki TekstRAG uwzględniająca personalizację ustawień."""
+    """TextRAG policy with per-query configuration."""
 
     def __init__(self, config=None):
         super().__init__(config=config)
@@ -82,7 +82,7 @@ class TextRAG(RAGPolicy):
                             {
                                 "id": fragment.id,
                                 "article_id": fragment.article_id,
-                                "article_title": fragment.article.title if fragment.article else "Nieznany artykuł",
+                                "article_title": fragment.article.title if fragment.article else "Unknown article",
                                 "similarity": round(hit["score"], 4),
                                 "position": fragment.position,
                                 "content": fragment.content,
@@ -95,7 +95,7 @@ class TextRAG(RAGPolicy):
                     fragments_result = []
             except Exception as exc:  # pragma: no cover - fallback
                 logger = logging.getLogger(__name__)
-                logger.warning("Błąd podczas wyszukiwania w Qdrant: %s", exc)
+                logger.warning("Error while searching Qdrant: %s", exc)
                 fragments_result = []
         else:
             fragments_result = []
@@ -149,7 +149,7 @@ class TextRAG(RAGPolicy):
                 {
                     "id": fragment.id,
                     "article_id": fragment.article_id,
-                    "article_title": fragment.article.title if fragment.article else "Nieznany artykuł",
+                    "article_title": fragment.article.title if fragment.article else "Unknown article",
                     "similarity": round(similarity, 4),
                     "position": fragment.position,
                     "content": fragment.content,
@@ -177,11 +177,11 @@ class TextRAG(RAGPolicy):
         start_time = time.perf_counter()
         fragments = context.get("fragments", [])
 
-        # Jeśli brak kontekstu — szybka odpowiedź informacyjna
+        # No context: return a short informational answer
         if not fragments:
             response = (
-                "Nie znaleziono fragmentów wystarczająco dopasowanych do zapytania. "
-                "Spróbuj zmienić progi podobieństwa lub sformułowanie pytania."
+                "No fragments matched the query closely enough. "
+                "Try lowering the similarity threshold or rephrasing the question."
             )
             elapsed = time.perf_counter() - start_time
             return {
@@ -192,13 +192,13 @@ class TextRAG(RAGPolicy):
                 "temperature": self.config.temperature,
             }
 
-        # Spróbuj użyć lokalnego LLM (Ollama) do odpowiedzi na podstawie kontekstu
+        # Try the local LLM (Ollama) to answer from the context
         llm = get_llm_service()
         if llm.is_enabled:
             try:
                 ctx_items = []
                 for fr in fragments[:5]:
-                    title = fr.get("article_title") or "Źródło"
+                    title = fr.get("article_title") or "Source"
                     pos = fr.get("position")
                     snippet = (fr.get("content") or "").strip().replace("\n", " ")
                     snippet = snippet[:400]
@@ -206,12 +206,12 @@ class TextRAG(RAGPolicy):
                     ctx_items.append(f"- [{label}] {snippet}")
 
                 system = (
-                    "Jesteś asystentem bazującym na kontekście. Odpowiadaj po polsku, "
-                    "opierając się wyłącznie na dostarczonych fragmentach. Jeżeli brak danych, powiedz, że nie wiesz. "
-                    "Dodawaj krótkie cytowania źródeł w nawiasach kwadratowych, np. [Tytuł, frag X]."
+                    "You are a context-grounded assistant. Answer in English, "
+                    "using only the fragments provided. If the data is missing, say you don't know. "
+                    "Add short source citations in square brackets, e.g. [Title, frag X]."
                 )
                 user = (
-                    f"Pytanie: {query}\n\nKontekst:\n" + "\n".join(ctx_items) + "\n\nZwięźle odpowiedz, podając źródła."
+                    f"Question: {query}\n\nContext:\n" + "\n".join(ctx_items) + "\n\nAnswer concisely and cite the sources."
                 )
                 result = llm.generate(
                     prompt=user,
@@ -219,7 +219,7 @@ class TextRAG(RAGPolicy):
                     temperature=self.config.temperature,
                     max_tokens=min(self.config.max_tokens, 800),
                 )
-                response = result.text or "Brak odpowiedzi."
+                response = result.text or "No answer."
                 elapsed = time.perf_counter() - start_time
                 tokens_used = (
                     int(result.usage.get("total_tokens"))
@@ -233,17 +233,17 @@ class TextRAG(RAGPolicy):
                     "model": result.model,
                     "temperature": self.config.temperature,
                 }
-            except Exception as exc:  # fallback do heurystyki
+            except Exception as exc:  # fall back to the heuristic
                 logger = logging.getLogger(__name__)
                 logger.warning("LLM generation failed, fallback to heuristic: %s", exc)
 
-        # Fallback: prosta odpowiedź na bazie fragmentów
+        # Fallback: simple answer built from the fragments
         highlighted = [fragment["content"] for fragment in fragments[:3] if fragment.get("content")]
         merged_context = " ".join(highlighted)
         merged_context = merged_context[: self.config.max_response_length]
         response = (
-            "Najtrafniejsze fragmenty wskazują, że:\n" f"{merged_context}\n\n"
-            "(Odpowiedź zestawiona na podstawie fragmentów o najwyższym podobieństwie.)"
+            "The most relevant fragments say:\n" f"{merged_context}\n\n"
+            "(Answer assembled from the fragments with the highest similarity.)"
         )
         elapsed = time.perf_counter() - start_time
         tokens_used = len(response.split())

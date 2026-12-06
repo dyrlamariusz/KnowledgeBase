@@ -56,7 +56,7 @@ interface AdminDashboardStats {
   cpu_count?: number;
   load_average?: number[];
   
-  // Prawdziwe statystyki użytkowników z /api/admin/users-stats
+  // Real user statistics from /api/admin/users-stats
   total_users?: number;
   active_users?: number;
   admin_users?: number;
@@ -72,7 +72,7 @@ interface AdminDashboardStats {
   entity_count: number;
   relation_count: number;
   
-  // Statystyki bazy danych z /api/admin/database-stats
+  // Database statistics from /api/admin/database-stats
   database_stats?: {
     articles?: number;
     total_articles?: number;
@@ -104,7 +104,7 @@ interface AdminDashboardStats {
     [key: string]: number;
   };
 
-  // Dodatkowe statystyki dla RAG i grafu
+  // Extra statistics for RAG and the graph
   graph_stats?: {
     nodes?: number;
     edges?: number;
@@ -124,7 +124,7 @@ interface AdminDashboardStats {
   }>;
 }
 
-const PanelAdministratora: React.FC = () => {
+const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -135,14 +135,14 @@ const PanelAdministratora: React.FC = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        // Pobierz podstawowe dane analytics
+        // Load the basic analytics data
         const analyticsResponse = await fetch(`${API_URL}/analytics/dashboard`);
         if (!analyticsResponse.ok) {
           throw new Error('Failed to fetch analytics data');
         }
         const analyticsData = await analyticsResponse.json();
         
-        // Pobierz prawdziwe statystyki systemu
+        // Load real system statistics
         const token = localStorage.getItem('auth_token');
         const headers: Record<string, string> = {};
         if (token) {
@@ -152,22 +152,22 @@ const PanelAdministratora: React.FC = () => {
         const systemResponse = await fetch(`${API_URL}/admin/system-stats`, { headers });
         const systemData = systemResponse.ok ? await systemResponse.json() : {};
         
-        // Pobierz statystyki użytkowników
+        // Load user statistics
         const usersResponse = await fetch(`${API_URL}/admin/users-stats`, { headers });
         const usersData = usersResponse.ok ? await usersResponse.json() : {};
         
-        // Pobierz statystyki bazy danych
+        // Load database statistics
         const dbResponse = await fetch(`${API_URL}/admin/database-stats`, { headers });
         const dbData = dbResponse.ok ? await dbResponse.json() : {};
         
-        // Połącz wszystkie dane
+        // Merge all the data
         const adminData = {
           ...analyticsData,
           ...systemData,
           ...usersData,
           database_stats: dbData,
           
-          // Fallback mock dane jeśli API nie działa
+          // Fallback mock data when the API is down
           queries_today: analyticsData.total_queries || 234,
           avg_response_time: 850,
           error_rate: 2.1,
@@ -229,7 +229,7 @@ const PanelAdministratora: React.FC = () => {
       }
     } catch (err) {
       console.error('Error toggling maintenance mode:', err);
-      setError('Nie udało się zmienić trybu konserwacji');
+      setError('Could not change maintenance mode');
     }
   };
 
@@ -242,13 +242,13 @@ const PanelAdministratora: React.FC = () => {
       
       if (response.ok) {
         const data = await response.json();
-        setLastBackup(data.backup_time || 'Właśnie utworzona');
+        setLastBackup(data.backup_time || 'Just created');
       } else {
         throw new Error('Failed to create backup');
       }
     } catch (err) {
       console.error('Error creating backup:', err);
-      setError('Nie udało się utworzyć kopii zapasowej');
+      setError('Could not create a backup');
     } finally {
       setBackupLoading(false);
     }
@@ -257,7 +257,7 @@ const PanelAdministratora: React.FC = () => {
   return (
     <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
       <Typography variant="h4" gutterBottom sx={{ mb: 4, fontWeight: 'bold', color: '#1976d2' }}>
-        Panel administracyjny
+        Admin dashboard
       </Typography>
 
       {error && (
@@ -296,7 +296,7 @@ const PanelAdministratora: React.FC = () => {
                       {stats?.cpu_usage_percent?.toFixed(1) || stats?.cpu_usage?.toFixed(1) || '0.0'}%
                     </Typography>
                     <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                      {stats?.cpu_count || stats?.cpu_cores || 'N/A'} rdzeni
+                      {stats?.cpu_count || stats?.cpu_cores || 'N/A'} cores
                     </Typography>
                     <LinearProgress 
                       variant="determinate" 
@@ -316,7 +316,7 @@ const PanelAdministratora: React.FC = () => {
             </Card>
           </Grid>
 
-          {/* Pamięć RAM */}
+          {/* RAM */}
           <Grid item xs={12} md={3}>
             <Card sx={{ 
               height: '100%', 
@@ -334,7 +334,7 @@ const PanelAdministratora: React.FC = () => {
                 <Box display="flex" alignItems="center" justifyContent="space-between">
                   <Box>
                     <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                      Pamięć RAM
+                      Memory (RAM)
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
                       {stats?.memory_usage_percent?.toFixed(1) || stats?.memory_usage?.toFixed(1) || '0.0'}%
@@ -360,7 +360,7 @@ const PanelAdministratora: React.FC = () => {
             </Card>
           </Grid>
 
-          {/* Dysk */}
+          {/* Disk */}
           <Grid item xs={12} md={3}>
             <Card sx={{ 
               height: '100%', 
@@ -378,7 +378,7 @@ const PanelAdministratora: React.FC = () => {
                 <Box display="flex" alignItems="center" justifyContent="space-between">
                   <Box>
                     <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                      Dysk
+                      Disk
                     </Typography>
                     <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
                       {stats?.disk_usage_percent?.toFixed(1) || stats?.disk_usage?.toFixed(1) || '0.0'}%
@@ -404,7 +404,7 @@ const PanelAdministratora: React.FC = () => {
             </Card>
           </Grid>
 
-          {/* Status Systemu */}
+          {/* System status */}
           <Grid item xs={12} md={3}>
             <Card sx={{ 
               height: '100%', 
@@ -424,12 +424,12 @@ const PanelAdministratora: React.FC = () => {
                 <Box display="flex" alignItems="center" justifyContent="space-between">
                   <Box>
                     <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                      Status Systemu
+                      System status
                     </Typography>
                     <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 1 }}>
-                      {stats?.system_status === 'healthy' ? 'Zdrowy' :
-                       stats?.system_status === 'warning' ? 'Ostrzeżenie' :
-                       stats?.system_status === 'critical' ? 'Krytyczny' : 'Nieznany'}
+                      {stats?.system_status === 'healthy' ? 'Healthy' :
+                       stats?.system_status === 'warning' ? 'Warning' :
+                       stats?.system_status === 'critical' ? 'Critical' : 'Unknown'}
                     </Typography>
                     <Typography variant="body2" sx={{ opacity: 0.9 }}>
                       Uptime: {stats?.uptime || 'N/A'}
@@ -446,13 +446,13 @@ const PanelAdministratora: React.FC = () => {
             </Card>
           </Grid>
 
-          {/* Zarządzanie Użytkownikami */}
+          {/* User management */}
           <Grid item xs={12} md={6}>
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <PeopleIcon color="primary" />
-                  Zarządzanie Użytkownikami
+                  User management
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={6}>
@@ -461,7 +461,7 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.total_users || 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Wszyscy użytkownicy
+                        All users
                       </Typography>
                     </Box>
                   </Grid>
@@ -471,7 +471,7 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.active_users || 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Aktywni użytkownicy
+                        Active users
                       </Typography>
                     </Box>
                   </Grid>
@@ -481,7 +481,7 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.editor_users || 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Redaktorzy
+                        Editors
                       </Typography>
                     </Box>
                   </Grid>
@@ -491,86 +491,86 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.admin_users || 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Administratorzy
+                        Administrators
                       </Typography>
                     </Box>
                   </Grid>
                 </Grid>
                 <Box mt={2}>
                   <Button variant="outlined" fullWidth startIcon={<PeopleIcon />}>
-                    Zarządzaj użytkownikami
+                    Manage users
                   </Button>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
 
-          {/* Statystyki Bazy Danych */}
+          {/* Database statistics */}
           <Grid item xs={12} md={6}>
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <DatabaseIcon color="primary" />
-                  Baza Danych i Treści
+                  Database and content
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={6}>
                     <Box textAlign="center" p={2} sx={{ backgroundColor: '#e3f2fd', borderRadius: 2 }}>
                       <Typography variant="h4" color="primary" sx={{ fontWeight: 'bold' }}>
-                        {stats?.database_stats?.total_articles || 0}
+                        {stats?.database_stats?.articles ?? stats?.database_stats?.total_articles ?? 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Dokumenty
+                        Documents
                       </Typography>
                     </Box>
                   </Grid>
                   <Grid item xs={6}>
                     <Box textAlign="center" p={2} sx={{ backgroundColor: '#f3e5f5', borderRadius: 2 }}>
                       <Typography variant="h4" color="secondary" sx={{ fontWeight: 'bold' }}>
-                        {stats?.database_stats?.total_facts || 0}
+                        {stats?.database_stats?.facts ?? stats?.database_stats?.total_facts ?? 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Fakty
+                        Facts
                       </Typography>
                     </Box>
                   </Grid>
                   <Grid item xs={6}>
                     <Box textAlign="center" p={2} sx={{ backgroundColor: '#e8f5e8', borderRadius: 2 }}>
                       <Typography variant="h4" color="success.main" sx={{ fontWeight: 'bold' }}>
-                        {stats?.database_stats?.total_entities || 0}
+                        {stats?.database_stats?.entities ?? stats?.database_stats?.total_entities ?? 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Encje
+                        Entities
                       </Typography>
                     </Box>
                   </Grid>
                   <Grid item xs={6}>
                     <Box textAlign="center" p={2} sx={{ backgroundColor: '#fff3e0', borderRadius: 2 }}>
                       <Typography variant="h4" color="warning.main" sx={{ fontWeight: 'bold' }}>
-                        {stats?.database_stats?.total_relations || 0}
+                        {stats?.database_stats?.relations ?? stats?.database_stats?.total_relations ?? 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Relacje
+                        Relations
                       </Typography>
                     </Box>
                   </Grid>
                 </Grid>
                 <Box mt={2}>
                   <Button variant="outlined" fullWidth startIcon={<DatabaseIcon />}>
-                    Zarządzaj bazą danych
+                    Manage database
                   </Button>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
 
-          {/* Analityka i Monitoring */}
+          {/* Analytics and monitoring */}
           <Grid item xs={12} md={8}>
             <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <AnalyticsIcon color="primary" />
-                  Analityka Systemu
+                  System analytics
                 </Typography>
                 <Grid container spacing={3}>
                   <Grid item xs={12} md={4}>
@@ -579,10 +579,10 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.total_searches || 0}
                       </Typography>
                       <Typography variant="h6" color="textSecondary">
-                        Wyszukiwania
+                        Searches
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        w tym miesiącu
+                        this month
                       </Typography>
                     </Box>
                   </Grid>
@@ -592,10 +592,10 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.avg_response_time?.toFixed(0) || 0}ms
                       </Typography>
                       <Typography variant="h6" color="textSecondary">
-                        Czas odpowiedzi
+                        Response time
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        średni
+                        average
                       </Typography>
                     </Box>
                   </Grid>
@@ -605,10 +605,10 @@ const PanelAdministratora: React.FC = () => {
                         {((stats?.successful_searches || 0) / Math.max(stats?.total_searches || 1, 1) * 100).toFixed(1)}%
                       </Typography>
                       <Typography variant="h6" color="textSecondary">
-                        Skuteczność
+                        Success rate
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        wyszukiwań
+                        of searches
                       </Typography>
                     </Box>
                   </Grid>
@@ -617,12 +617,12 @@ const PanelAdministratora: React.FC = () => {
                   <Grid container spacing={2}>
                     <Grid item xs={12} md={6}>
                       <Button variant="outlined" fullWidth startIcon={<AnalyticsIcon />}>
-                        Szczegółowe raporty
+                        Detailed reports
                       </Button>
                     </Grid>
                     <Grid item xs={12} md={6}>
                       <Button variant="outlined" fullWidth startIcon={<TrendingUpIcon />}>
-                        Trendy użytkowania
+                        Usage trends
                       </Button>
                     </Grid>
                   </Grid>
@@ -631,22 +631,22 @@ const PanelAdministratora: React.FC = () => {
             </Card>
           </Grid>
 
-          {/* Ustawienia Systemu */}
+          {/* System settings */}
           <Grid item xs={12} md={4}>
             <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <SettingsIcon color="primary" />
-                  Ustawienia Systemu
+                  System settings
                 </Typography>
                 <Box display="flex" flexDirection="column" gap={2}>
                   <Box display="flex" justifyContent="space-between" alignItems="center" p={2} sx={{ backgroundColor: '#f5f5f5', borderRadius: 2 }}>
                     <Box>
                       <Typography variant="body1" fontWeight="medium">
-                        Tryb konserwacji
+                        Maintenance mode
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        {maintenanceMode ? 'Włączony' : 'Wyłączony'}
+                        {maintenanceMode ? 'On' : 'Off'}
                       </Typography>
                     </Box>
                     <Switch
@@ -658,10 +658,10 @@ const PanelAdministratora: React.FC = () => {
                   
                   <Box p={2} sx={{ backgroundColor: '#f5f5f5', borderRadius: 2 }}>
                     <Typography variant="body1" fontWeight="medium" gutterBottom>
-                      Kopia zapasowa
+                      Backup
                     </Typography>
                     <Typography variant="body2" color="textSecondary" gutterBottom>
-                      Ostatnia: {lastBackup || 'Brak'}
+                      Last: {lastBackup || 'None'}
                     </Typography>
                     <Button
                       variant="contained"
@@ -671,28 +671,28 @@ const PanelAdministratora: React.FC = () => {
                       startIcon={backupLoading ? <CircularProgress size={20} /> : <BackupIcon />}
                       sx={{ mt: 1 }}
                     >
-                      {backupLoading ? 'Tworzenie...' : 'Utwórz kopię'}
+                      {backupLoading ? 'Creating...' : 'Create backup'}
                     </Button>
                   </Box>
 
                   <Box p={2} sx={{ backgroundColor: '#f5f5f5', borderRadius: 2 }}>
                     <Typography variant="body1" fontWeight="medium" gutterBottom>
-                      Zarządzanie systemem
+                      System management
                     </Typography>
                     <Grid container spacing={1}>
                       <Grid item xs={12}>
                         <Button variant="outlined" fullWidth startIcon={<SecurityIcon />} size="small">
-                          Logi bezpieczeństwa
+                          Security logs
                         </Button>
                       </Grid>
                       <Grid item xs={12}>
                         <Button variant="outlined" fullWidth startIcon={<UpdateIcon />} size="small">
-                          Aktualizacje systemu
+                          System updates
                         </Button>
                       </Grid>
                       <Grid item xs={12}>
                         <Button variant="outlined" fullWidth startIcon={<MonitoringIcon />} size="small">
-                          Monitoring wydajności
+                          Performance monitoring
                         </Button>
                       </Grid>
                     </Grid>
@@ -702,13 +702,13 @@ const PanelAdministratora: React.FC = () => {
             </Card>
           </Grid>
 
-          {/* Graf Wiedzy */}
+          {/* Knowledge graph */}
           <Grid item xs={12} md={6}>
             <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <AccountTreeIcon color="primary" />
-                  Graf Wiedzy
+                  Knowledge graph
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={6}>
@@ -717,7 +717,7 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.graph_stats?.nodes || 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Węzły
+                        Nodes
                       </Typography>
                     </Box>
                   </Grid>
@@ -727,27 +727,27 @@ const PanelAdministratora: React.FC = () => {
                         {stats?.graph_stats?.edges || 0}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
-                        Połączenia
+                        Connections
                       </Typography>
                     </Box>
                   </Grid>
                 </Grid>
                 <Box mt={2}>
                   <Button variant="outlined" fullWidth startIcon={<AccountTreeIcon />}>
-                    Wizualizuj graf
+                    Visualise graph
                   </Button>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
 
-          {/* Wyszukiwanie i RAG */}
+          {/* Search and RAG */}
           <Grid item xs={12} md={6}>
             <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <SearchIcon color="primary" />
-                  Strategie RAG
+                  RAG strategies
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={4}>
@@ -783,20 +783,20 @@ const PanelAdministratora: React.FC = () => {
                 </Grid>
                 <Box mt={2}>
                   <Button variant="outlined" fullWidth startIcon={<TuneIcon />}>
-                    Konfiguruj strategie
+                    Configure strategies
                   </Button>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
 
-          {/* Ostatnie Aktywności */}
+          {/* Recent activity */}
           <Grid item xs={12}>
             <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <HistoryIcon color="primary" />
-                  Ostatnie Aktywności Systemu
+                  Recent system activity
                 </Typography>
                 <Box sx={{ maxHeight: 300, overflow: 'auto' }}>
                   {stats?.recent_activities?.map((activity, index) => (
@@ -818,7 +818,7 @@ const PanelAdministratora: React.FC = () => {
                     </Box>
                   )) || (
                     <Typography variant="body2" color="textSecondary" textAlign="center" p={4}>
-                      Brak ostatnich aktywności
+                      No recent activity
                     </Typography>
                   )}
                 </Box>
@@ -831,4 +831,4 @@ const PanelAdministratora: React.FC = () => {
   );
 };
 
-export default PanelAdministratora;
+export default Dashboard;

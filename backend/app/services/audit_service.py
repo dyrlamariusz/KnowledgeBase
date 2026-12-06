@@ -8,7 +8,7 @@ from app.db.database import get_db
 
 
 class AuditService:
-    """Serwis do rejestrowania operacji audytowych i zdarzeń bezpieczeństwa"""
+    """Service for recording audit operations and security events"""
     
     def __init__(self, db: Session):
         self.db = db
@@ -27,11 +27,11 @@ class AuditService:
         
         Args:
             action: Typ akcji (login_success, login_failed, logout, register, etc.)
-            user_id: ID użytkownika (może być None dla nieudanych prób)
-            ip_address: Adres IP użytkownika
-            user_agent: User agent przeglądarki
-            success: Czy operacja zakończyła się sukcesem
-            details: Dodatkowe szczegóły
+            user_id: User ID (may be None for failed attempts)
+            ip_address: User IP address
+            user_agent: Browser user agent
+            success: Whether the operation succeeded
+            details: Extra details
         """
         audit_log = AuditLogModel(
             user_id=user_id,
@@ -62,17 +62,17 @@ class AuditService:
         details: Optional[Dict[str, Any]] = None
     ) -> AuditLog:
         """
-        Rejestruje dostęp do zasobów
+        Records resource access
         
         Args:
-            user_id: ID użytkownika
+            user_id: User ID
             action: Typ akcji (read, write, delete, etc.)
             resource_type: Typ zasobu (article, fact, entity, etc.)
             resource_id: ID zasobu
-            ip_address: Adres IP użytkownika
-            user_agent: User agent przeglądarki
-            success: Czy operacja zakończyła się sukcesem
-            details: Dodatkowe szczegóły
+            ip_address: User IP address
+            user_agent: Browser user agent
+            success: Whether the operation succeeded
+            details: Extra details
         """
         audit_log = AuditLogModel(
             user_id=user_id,
@@ -102,15 +102,15 @@ class AuditService:
         details: Optional[Dict[str, Any]] = None
     ) -> AuditLog:
         """
-        Rejestruje zdarzenia bezpieczeństwa
+        Records security events
         
         Args:
             action: Typ zdarzenia (suspicious_activity, brute_force_attempt, etc.)
-            user_id: ID użytkownika (jeśli znany)
+            user_id: User ID (if known)
             ip_address: Adres IP
-            user_agent: User agent przeglądarki
-            success: Czy to było udane naruszenie (zazwyczaj False)
-            details: Dodatkowe szczegóły
+            user_agent: Browser user agent
+            success: Whether the violation succeeded (usually False)
+            details: Extra details
         """
         audit_log = AuditLogModel(
             user_id=user_id,
@@ -135,7 +135,7 @@ class AuditService:
         limit: int = 100,
         offset: int = 0
     ) -> list[AuditLog]:
-        """Pobiera logi audytowe dla konkretnego użytkownika"""
+        """Returns audit logs for a given user"""
         return (
             self.db.query(AuditLogModel)
             .filter(AuditLogModel.user_id == user_id)
@@ -151,7 +151,7 @@ class AuditService:
         offset: int = 0,
         success_only: Optional[bool] = None
     ) -> list[AuditLog]:
-        """Pobiera zdarzenia bezpieczeństwa"""
+        """Returns security events"""
         query = (
             self.db.query(AuditLogModel)
             .filter(AuditLogModel.resource_type == "security")
@@ -174,7 +174,7 @@ class AuditService:
         user_id: Optional[int] = None,
         hours: int = 24
     ) -> list[AuditLog]:
-        """Pobiera nieudane próby logowania z ostatnich X godzin"""
+        """Returns failed login attempts from the last X hours"""
         from datetime import timedelta
         
         cutoff_time = datetime.utcnow() - timedelta(hours=hours)
@@ -198,7 +198,7 @@ class AuditService:
 
 
 def get_audit_service(db: Session = None) -> AuditService:
-    """Factory function do tworzenia instancji AuditService"""
+    """Factory function that creates an AuditService instance"""
     if db is None:
         db = next(get_db())
     return AuditService(db)

@@ -5,32 +5,32 @@ from sqlalchemy.orm import Session
 from app.db.database_models import Entity as EntityModel, Relation as RelationModel
 
 class GraphService:
-    """Serwis do zarządzania grafem wiedzy
+    """Service for managing the knowledge graph
     
-    Ta klasa jest odpowiedzialna za operacje na grafie wiedzy.
+    Handles operations on the knowledge graph.
     """
     
     def __init__(self, db: Session):
         """Inicjalizacja serwisu
         
         Args:
-            db: Sesja bazy danych
+            db: Database session
         """
         self.db = db
     
     def get_relations(self, skip: int = 0, limit: int = 100, source_entity_id: Optional[int] = None, target_entity_id: Optional[int] = None, relation_type: Optional[str] = None) -> List[RelationModel]:
         """
-        Pobiera listę relacji z bazy danych.
+        Returns relations from the database.
         
         Args:
-            skip: Liczba rekordów do pominięcia
-            limit: Maksymalna liczba rekordów do pobrania
-            source_entity_id: Opcjonalne filtrowanie po ID encji źródłowej
-            target_entity_id: Opcjonalne filtrowanie po ID encji docelowej
-            relation_type: Opcjonalne filtrowanie po typie relacji
+            skip: Number of records to skip
+            limit: Maximum number of records to return
+            source_entity_id: Optional filter by source entity ID
+            target_entity_id: Optional filter by target entity ID
+            relation_type: Optional filter by relation type
             
         Returns:
-            List[Relation]: Lista relacji
+            List[Relation]: List of relations
         """
         query = self.db.query(RelationModel)
         
@@ -45,38 +45,38 @@ class GraphService:
 
     def get_relation(self, relation_id: int) -> Optional[RelationModel]:
         """
-        Pobiera konkretną relację po ID.
+        Returns a relation by ID.
         
         Args:
-            relation_id: ID relacji
+            relation_id: Relation ID
             
         Returns:
-            Optional[Relation]: Relacja lub None jeśli nie znaleziono
+            Optional[Relation]: The relation, or None if not found
         """
         return self.db.query(RelationModel).filter(RelationModel.id == relation_id).first()
 
     def create_relation(self, relation_data: Dict[str, Any]) -> RelationModel:
         """
-        Tworzy nową relację w bazie danych.
+        Creates a new relation in the database.
         
         Args:
-            relation_data: Dane relacji
+            relation_data: Relation data
             
         Returns:
-            Relation: Utworzona relacja
+            Relation: The created relation
         """
-        # Sprawdź czy encje źródłowa i docelowa istnieją
+        # Check that the source and target entities exist
         source_id = relation_data.get("source_entity_id")
         target_id = relation_data.get("target_entity_id")
         
         if not source_id or not target_id:
-            raise ValueError("source_entity_id i target_entity_id są wymagane")
+            raise ValueError("source_entity_id and target_entity_id are required")
         
         source = self.db.query(EntityModel).filter(EntityModel.id == source_id).first()
         target = self.db.query(EntityModel).filter(EntityModel.id == target_id).first()
         
         if not source or not target:
-            raise ValueError("Jedna lub obie encje nie istnieją")
+            raise ValueError("One or both entities do not exist")
         
         relation = RelationModel(**relation_data)
         relation.source = source
@@ -110,20 +110,20 @@ class GraphService:
 
     def update_relation(self, relation_id: int, relation_data: Dict[str, Any]) -> Optional[RelationModel]:
         """
-        Aktualizuje istniejącą relację.
+        Updates an existing relation.
         
         Args:
-            relation_id: ID relacji do aktualizacji
-            relation_data: Nowe dane relacji
+            relation_id: ID of the relation to update
+            relation_data: New relation data
             
         Returns:
-            Optional[Relation]: Zaktualizowana relacja lub None jeśli nie znaleziono
+            Optional[Relation]: The updated relation, or None if not found
         """
         relation = self.get_relation(relation_id)
         if not relation:
             return None
         
-        # Sprawdź czy nowe encje istnieją (jeśli są podane)
+        # Check that the new entities exist (if given)
         source_id = relation_data.get("source_entity_id")
         if source_id:
             source = self.db.query(EntityModel).filter(EntityModel.id == source_id).first()
@@ -136,7 +136,7 @@ class GraphService:
             if target:
                 relation.target = target
         
-        # Aktualizuj pozostałe pola
+        # Remaining fields
         for key, value in relation_data.items():
             if key not in ["source_entity_id", "target_entity_id"] and hasattr(relation, key):
                 setattr(relation, key, value)
@@ -146,13 +146,13 @@ class GraphService:
         return relation
     
     def delete_relation(self, relation_id: int) -> bool:
-        """Usuń relację
+        """Deletes a relation
         
         Args:
-            relation_id: ID relacji
+            relation_id: Relation ID
             
         Returns:
-            True, jeśli usunięto, False w przeciwnym razie
+            True if deleted, otherwise False
         """
         relation = self.get_relation(relation_id)
         if not relation:
@@ -163,22 +163,22 @@ class GraphService:
         return True
     
     def get_entity_subgraph(self, entity_id: int, depth: int = 1) -> Dict[str, Any]:
-        """Pobierz podgraf dla encji
+        """Returns the subgraph for an entity
         
         Args:
-            entity_id: ID encji
-            depth: Głębokość podgrafu
+            entity_id: Entity ID
+            depth: Subgraph depth
             
         Returns:
-            Podgraf w formacie JSON
+            Subgraph as JSON
         """
-        # W rzeczywistej implementacji, tutaj byłoby zapytanie do bazy grafowej
-        # Dla demonstracji zwracamy przykładowe dane
+        # Reads the subgraph from the SQL relations
+        # around the given entity
         entity = self.db.query(EntityModel).filter(EntityModel.id == entity_id).first()
         if not entity:
             return {"nodes": [], "edges": []}
         
-        # Symulacja podgrafu
+        # Build the subgraph
         nodes = [{
             "id": entity.id,
             "label": entity.name,
@@ -187,7 +187,7 @@ class GraphService:
         
         edges = []
         
-        # Relacje wychodzące
+        # Outgoing relations
         outgoing_relations = self.db.query(RelationModel).filter(RelationModel.source_entity_id == entity_id).all()
         for relation in outgoing_relations:
             target = relation.target_entity
@@ -204,7 +204,7 @@ class GraphService:
                 "weight": relation.weight
             })
         
-        # Relacje przychodzące
+        # Incoming relations
         incoming_relations = self.db.query(RelationModel).filter(RelationModel.target_entity_id == entity_id).all()
         for relation in incoming_relations:
             source = relation.source_entity
@@ -221,7 +221,7 @@ class GraphService:
                 "weight": relation.weight
             })
         
-        # Usunięcie duplikatów
+        # Remove duplicates
         unique_nodes = {}
         for node in nodes:
             unique_nodes[node["id"]] = node
@@ -232,39 +232,39 @@ class GraphService:
         }
     
     def find_paths(self, source_id: int, target_id: int, max_depth: int = 3) -> List[Dict[str, Any]]:
-        """Znajdź ścieżki między encjami
+        """Finds paths between entities
         
         Args:
-            source_id: ID encji źródłowej
-            target_id: ID encji docelowej
-            max_depth: Maksymalna głębokość ścieżki
+            source_id: Source entity ID
+            target_id: Target entity ID
+            max_depth: Maximum path depth
             
         Returns:
-            Lista ścieżek
+            List of paths
         """
-        # W rzeczywistej implementacji, tutaj byłoby zapytanie do bazy grafowej
-        # Dla demonstracji zwracamy przykładowe dane
+        # A full implementation would query the graph database
+        # Sample values for the demo
         source = self.db.query(EntityModel).filter(EntityModel.id == source_id).first()
         target = self.db.query(EntityModel).filter(EntityModel.id == target_id).first()
         
         if not source or not target:
             return []
         
-        # Symulacja ścieżek
+        # Sample paths
         paths = []
         
-        # Ścieżka 1
+        # Path 1
         paths.append({
             "path": [
                 {"id": source.id, "name": source.name, "type": source.type},
-                {"relation": "WYKORZYSTUJE", "id": 1},
+                {"relation": "USES", "id": 1},
                 {"id": target.id, "name": target.name, "type": target.type}
             ],
             "weight": 0.9,
             "length": 1
         })
         
-        # Ścieżka 2 (dłuższa)
+        # Path 2 (longer)
         intermediate_entity = self.db.query(EntityModel).filter(EntityModel.id != source_id, EntityModel.id != target_id).first()
         if intermediate_entity:
             paths.append({
@@ -272,7 +272,7 @@ class GraphService:
                     {"id": source.id, "name": source.name, "type": source.type},
                     {"relation": "ZAWIERA", "id": 2},
                     {"id": intermediate_entity.id, "name": intermediate_entity.name, "type": intermediate_entity.type},
-                    {"relation": "JEST_CZĘŚCIĄ", "id": 3},
+                    {"relation": "IS_PART_OF", "id": 3},
                     {"id": target.id, "name": target.name, "type": target.type}
                 ],
                 "weight": 0.7,
@@ -282,29 +282,29 @@ class GraphService:
         return paths
     
     def promote_path_to_justification(self, path_data: Dict[str, Any]) -> bool:
-        """Promuj ścieżkę do uzasadnienia
+        """Promotes a path to a justification
         
         Args:
-            path_data: Dane ścieżki
+            path_data: Path data
             
         Returns:
-            True, jeśli promowano, False w przeciwnym razie
+            True if promoted, otherwise False
         """
-        # W rzeczywistej implementacji, tutaj byłoby zapisanie ścieżki jako uzasadnienia
-        # Dla demonstracji zwracamy True
+        # A full implementation would store the path as a justification
+        # Demo: always returns True
         return True
     
     def get_graph_visualization_data(self, limit: int = 100) -> Dict[str, Any]:
-        """Pobierz dane do wizualizacji grafu
+        """Returns data for the graph visualisation
         
         Args:
-            limit: Maksymalna liczba encji do zwrócenia
+            limit: Maximum number of entities to return
             
         Returns:
-            Dane grafu w formacie JSON
+            Graph data as JSON
         """
-        # W rzeczywistej implementacji, tutaj byłoby zapytanie do bazy grafowej
-        # Dla demonstracji zwracamy przykładowe dane
+        # A full implementation would query the graph database
+        # Sample values for the demo
         entities = self.db.query(EntityModel).limit(limit).all()
         relations = self.db.query(RelationModel).limit(limit).all()
         

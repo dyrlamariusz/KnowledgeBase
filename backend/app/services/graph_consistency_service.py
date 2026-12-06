@@ -9,9 +9,9 @@ from app.db.database_models import Relation as RelationModel
 
 
 class GraphConsistencyService:
-    """Proste kontrole spójności grafu wiedzy (SQL).
+    """Simple consistency checks for the knowledge graph (SQL).
 
-    Zwraca wykryte anomalie w formie raportu.
+    Returns the detected issues as a report.
     """
 
     def __init__(self, db: Session):
@@ -32,7 +32,7 @@ class GraphConsistencyService:
         return [{"id": e.id, "name": e.name, "type": e.type} for e in rows]
 
     def find_edges_without_evidence(self, limit: int = 200) -> List[Dict[str, Any]]:
-        # RelationModel.evidence_facts udostępnia listę powiązanych Factów
+        # RelationModel.evidence_facts exposes the related facts
         relations = (
             self.db.query(RelationModel)
             .limit(limit * 2)
@@ -54,7 +54,7 @@ class GraphConsistencyService:
         return out
 
     def find_type_issues(self, limit: int = 200) -> List[Dict[str, Any]]:
-        # Bardzo prosta heurystyka: brak typu lub 'Unknown'
+        # Simple heuristic: missing type or 'Unknown'
         rows = (
             self.db.query(EntityModel)
             .filter(or_(EntityModel.type.is_(None), EntityModel.type == '', EntityModel.type.ilike('%unknown%')))
@@ -88,7 +88,7 @@ class GraphConsistencyService:
         }
 
     def _weakly_connected_components(self, limit: int = 50) -> List[Dict[str, Any]]:
-        """Prosty podział na spójne składowe (mock społeczności)."""
+        """Simple split into connected components (community stand-in)."""
         rels = self.db.query(RelationModel).limit(5000).all()
         parent: Dict[int, int] = {}
 
@@ -113,6 +113,6 @@ class GraphConsistencyService:
             root = find(node)
             groups.setdefault(root, []).append(node)
 
-        # Zwróć kilka największych grup jako sample
+        # Return a few of the largest groups as a sample
         ordered = sorted(groups.values(), key=len, reverse=True)[:limit]
         return [{"size": len(g), "entity_ids": g[:20]} for g in ordered]

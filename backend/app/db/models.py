@@ -8,13 +8,13 @@ from enum import Enum
 
 Base = declarative_base()
 
-# Enum dla ról użytkowników
+# User roles
 class UserRole(str, Enum):
     USER = "user"
     EDITOR = "editor"
     ADMINISTRATOR = "administrator"
 
-# Tabele pomocnicze dla relacji wiele-do-wielu
+# Association tables for many-to-many relationships
 article_tag = Table(
     "article_tag",
     Base.metadata,
@@ -36,7 +36,7 @@ relation_evidence = Table(
     Column("fact_id", Integer, ForeignKey("facts.id")),
 )
 
-# Modele SQLAlchemy
+# SQLAlchemy models
 class UserModel(Base):
     __tablename__ = "users"
 
@@ -52,7 +52,7 @@ class UserModel(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     last_login = Column(DateTime, nullable=True)
 
-    # Relacje
+    # Relationships
     created_articles = relationship("ArticleModel", foreign_keys="ArticleModel.created_by_id", back_populates="creator")
     search_queries = relationship("SearchQueryModel", back_populates="user")
 
@@ -71,13 +71,13 @@ class ArticleModel(Base):
     file_type = Column(String)
     status = Column(String)  # draft, indexed, processing
     version = Column(Integer, default=1)
-    indexed = Column(Boolean, default=False)  # Czy artykuł został zindeksowany dla RAG
+    indexed = Column(Boolean, default=False)  # Whether the article is indexed for RAG
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    created_by = Column(String)  # Zachowujemy dla kompatybilności
-    created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Nowa relacja
+    created_by = Column(String)  # Kept for compatibility
+    created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # New relationship
 
-    # Relacje
+    # Relationships
     creator = relationship("UserModel", foreign_keys=[created_by_id], back_populates="created_articles")
     tags = relationship("TagModel", secondary=article_tag, backref="articles")
     fragments = relationship("FragmentModel", back_populates="article")
@@ -90,13 +90,13 @@ class FragmentModel(Base):
     content = Column(Text)
     start_position = Column(Integer)
     end_position = Column(Integer)
-    position = Column(Integer)  # Pozycja fragmentu w artykule (1, 2, 3...)
-    indexed = Column(Boolean, default=False)  # Czy fragment został zindeksowany
-    facts_extracted = Column(Boolean, default=False)  # Czy wyodrębniono fakty
-    fact_count = Column(Integer, default=0)  # Liczba wyodrębnionych faktów
-    embedding = Column(JSON, nullable=True)  # Wektor osadzenia dla wyszukiwania
+    position = Column(Integer)  # Position of the fragment in the article (1, 2, 3...)
+    indexed = Column(Boolean, default=False)  # Whether the fragment is indexed
+    facts_extracted = Column(Boolean, default=False)  # Whether facts were extracted
+    fact_count = Column(Integer, default=0)  # Number of extracted facts
+    embedding = Column(JSON, nullable=True)  # Embedding vector for search
     
-    # Relacje
+    # Relationships
     article = relationship("ArticleModel", back_populates="fragments")
     facts = relationship("FactModel", back_populates="source_fragment")
 
@@ -111,7 +111,7 @@ class FactModel(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relacje
+    # Relationships
     source_fragment = relationship("FragmentModel", back_populates="facts")
     entities = relationship("EntityModel", secondary=fact_entity, backref="facts")
     relations_as_evidence = relationship("RelationModel", secondary=relation_evidence, backref="evidence_facts")
@@ -121,12 +121,12 @@ class EntityModel(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
-    aliases = Column(JSON, default=list)  # Lista alternatywnych nazw
-    type = Column(String, nullable=True)  # Typ encji (np. osoba, organizacja)
+    aliases = Column(JSON, default=list)  # List of alternative names
+    type = Column(String, nullable=True)  # Entity type (e.g. person, organization)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relacje
+    # Relationships
     source_relations = relationship("RelationModel", foreign_keys="RelationModel.source_entity_id", back_populates="source_entity")
     target_relations = relationship("RelationModel", foreign_keys="RelationModel.target_entity_id", back_populates="target_entity")
 
@@ -136,12 +136,12 @@ class RelationModel(Base):
     id = Column(Integer, primary_key=True, index=True)
     source_entity_id = Column(Integer, ForeignKey("entities.id"))
     target_entity_id = Column(Integer, ForeignKey("entities.id"))
-    relation_type = Column(String)  # Typ relacji (np. ODNOSI_SIĘ_DO, REGULUJE)
-    weight = Column(Float, default=1.0)  # Waga/zaufanie
+    relation_type = Column(String)  # Relation type (e.g. REFERS_TO, REGULATES)
+    weight = Column(Float, default=1.0)  # Weight/confidence
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relacje
+    # Relationships
     source_entity = relationship("EntityModel", foreign_keys=[source_entity_id], back_populates="source_relations")
     target_entity = relationship("EntityModel", foreign_keys=[target_entity_id], back_populates="target_relations")
 
@@ -152,29 +152,29 @@ class SearchQueryModel(Base):
     query = Column(Text)
     policy = Column(String)  # text, facts, graph
     response = Column(Text)
-    context = Column(JSON)  # Kontekst użyty do generowania odpowiedzi
-    metrics = Column(JSON)  # Metryki (tokeny, czas, koszt, zgodność)
+    context = Column(JSON)  # Context used to generate the answer
+    metrics = Column(JSON)  # Metrics (tokens, time, cost, faithfulness)
     created_at = Column(DateTime, default=datetime.utcnow)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Relacja z użytkownikiem
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Related user
 
-    # Relacje
+    # Relationships
     user = relationship("UserModel", back_populates="search_queries")
 
 class AuditLogModel(Base):
     __tablename__ = "audit_logs"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Może być null dla nieudanych prób logowania
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Null for failed logins and anonymous requests
     action = Column(String, nullable=False)  # login_success, login_failed, logout, register, password_change, etc.
     resource_type = Column(String, nullable=True)  # user, article, fact, etc.
-    resource_id = Column(Integer, nullable=True)  # ID zasobu, którego dotyczy akcja
-    ip_address = Column(String, nullable=True)  # Adres IP użytkownika
-    user_agent = Column(String, nullable=True)  # User agent przeglądarki
-    details = Column(JSON, nullable=True)  # Dodatkowe szczegóły w formacie JSON
-    success = Column(Boolean, default=True)  # Czy operacja zakończyła się sukcesem
+    resource_id = Column(Integer, nullable=True)  # ID of the affected resource
+    ip_address = Column(String, nullable=True)  # Client IP address
+    user_agent = Column(String, nullable=True)  # Browser user agent
+    details = Column(JSON, nullable=True)  # Extra details as JSON
+    success = Column(Boolean, default=True)  # Whether the operation succeeded
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # Relacje
+    # Relationships
     user = relationship("UserModel", backref="audit_logs")
 
 class ResourcePermissionModel(Base):
@@ -183,17 +183,17 @@ class ResourcePermissionModel(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     resource_type = Column(String, nullable=False)  # article, fact, entity, etc.
-    resource_id = Column(Integer, nullable=False)  # ID konkretnego zasobu
+    resource_id = Column(Integer, nullable=False)  # ID of the specific resource
     permission_type = Column(String, nullable=False)  # read, write, delete, admin
-    granted_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Kto nadał uprawnienie
+    granted_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Who granted the permission
     created_at = Column(DateTime, default=datetime.utcnow)
-    expires_at = Column(DateTime, nullable=True)  # Opcjonalna data wygaśnięcia
+    expires_at = Column(DateTime, nullable=True)  # Optional expiry date
 
-    # Relacje
+    # Relationships
     user = relationship("UserModel", foreign_keys=[user_id], backref="resource_permissions")
     granted_by = relationship("UserModel", foreign_keys=[granted_by_id], backref="granted_permissions")
 
-# Modele Pydantic dla API
+# Pydantic models for the API
 class UserBase(BaseModel):
     username: str
     email: str
@@ -257,7 +257,7 @@ class ArticleCreate(ArticleBase):
 class Article(ArticleBase):
     id: int
     version: int
-    indexed: bool  # Czy artykuł został zindeksowany dla RAG
+    indexed: bool  # Whether the article is indexed for RAG
     created_at: datetime
     updated_at: datetime
     created_by: Optional[str] = None
@@ -270,7 +270,7 @@ class FragmentBase(BaseModel):
     content: str
     start_position: int
     end_position: int
-    position: Optional[int] = None  # Pozycja fragmentu w artykule
+    position: Optional[int] = None  # Position of the fragment in the article
     indexed: bool = False
     facts_extracted: bool = False
     fact_count: int = 0
@@ -287,7 +287,7 @@ class Fragment(FragmentBase):
 
 class FactBase(BaseModel):
     content: str
-    status: str = "oczekujący"
+    status: str = "pending"
     confidence: float = 0.0
 
 class FactCreate(FactBase):
@@ -355,7 +355,7 @@ class SearchQuery(SearchQueryBase):
     class Config:
         from_attributes = True
 
-# Modele Pydantic dla AuditLog
+# Pydantic models for AuditLog
 class AuditLogBase(BaseModel):
     action: str
     resource_type: Optional[str] = None
@@ -376,7 +376,7 @@ class AuditLog(AuditLogBase):
     class Config:
         from_attributes = True
 
-# Modele Pydantic dla ResourcePermission
+# Pydantic models for ResourcePermission
 class ResourcePermissionBase(BaseModel):
     resource_type: str
     resource_id: int

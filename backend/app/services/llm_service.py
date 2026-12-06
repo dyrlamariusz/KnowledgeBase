@@ -22,10 +22,10 @@ class LLMResult:
 
 
 class LLMService:
-    """Minimalny klient LLM z obsługą Ollama.
+    """Minimal LLM client with Ollama support.
 
-    Zaprojektowany tak, aby był bezpieczny: jeśli brak konfiguracji,
-    serwis pozostaje nieaktywny i zwraca fallback na poziomie wyższych warstw.
+    Designed to be safe: without configuration the service stays
+    inactive and the higher layers return a fallback.
     """
 
     def __init__(self) -> None:
@@ -73,7 +73,8 @@ class LLMService:
     def _try_init_ollama(self) -> bool:
         client: Optional[httpx.Client] = None
         try:
-            client = httpx.Client(base_url=self.ollama_base_url, timeout=30.0)
+            # Local CPU inference can be slow, so allow a generous read timeout
+            client = httpx.Client(base_url=self.ollama_base_url, timeout=httpx.Timeout(120.0, connect=10.0))
             resp = client.get("/api/tags")
             if resp.status_code < 500:
                 self._client = client
@@ -127,7 +128,7 @@ class LLMService:
                 "stream": False,
                 "options": {
                     "temperature": float(temperature),
-                    # Ollama używa parametru `num_predict` zamiast `max_tokens`
+                    # Ollama uses `num_predict` instead of `max_tokens`
                     "num_predict": int(max_tokens),
                 },
             }

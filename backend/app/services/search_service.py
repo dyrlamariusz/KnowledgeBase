@@ -8,36 +8,36 @@ from app.rag.settings import RAGSettings
 from app.services.policy_selector import PolicySelector
 
 class SearchService:
-    """Serwis do wyszukiwania z wykorzystaniem RAG
+    """Search service built on RAG
     
-    Ta klasa jest odpowiedzialna za wyszukiwanie z wykorzystaniem różnych polityk RAG.
+    Runs searches with the different RAG policies.
     """
     
     def __init__(self, db: Session):
         """Inicjalizacja serwisu
         
         Args:
-            db: Sesja bazy danych
+            db: Database session
         """
         self.db = db
         self.policy_factory = RAGPolicyFactory()
     
     def search(self, query: str, policy_type: str = "text", params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Wyszukaj z wykorzystaniem wybranej polityki RAG
+        """Searches with the selected RAG policy
         
         Args:
-            query: Zapytanie użytkownika
-            policy_type: Typ polityki (text, facts, graph)
+            query: User query
+            policy_type: Policy type (text, facts, graph)
             params: Dodatkowe parametry wyszukiwania
             
         Returns:
-            Wyniki wyszukiwania
+            Search results
         """
         params = params or {}
         overrides = params.get("settings") if isinstance(params, dict) else None
         config = RAGSettings.from_overrides(overrides)
 
-        # Obsługa trybu automatycznego wyboru polityki
+        # Automatic policy selection mode
         policy_selection_info: Optional[Dict[str, Any]] = None
         effective_policy_type = policy_type
         if policy_type == "auto":
@@ -68,7 +68,7 @@ class SearchService:
         justification = policy.get_justification(search_context)
         metrics = policy.get_metrics(query, response_data["response"], search_context)
 
-        # Zapisanie zapytania w historii
+        # Save the query in the history
         search_query = SearchQueryModel(
             query=query,
             policy=effective_policy_type,
@@ -80,7 +80,7 @@ class SearchService:
         self.db.commit()
         self.db.refresh(search_query)
         
-        # Zwrócenie wyników
+        # Return the results
         result: Dict[str, Any] = {
             "query": query,
             "policy_type": effective_policy_type,
@@ -98,74 +98,74 @@ class SearchService:
         return result
     
     def get_available_policies(self) -> List[Dict[str, Any]]:
-        """Pobierz dostępne polityki RAG
+        """Returns the available RAG policies
         
         Returns:
-            Lista dostępnych polityk
+            List of available policies
         """
         return [
             {
                 "id": "auto",
                 "name": "AutoRAG",
-                "description": "Automatyczny wybór polityki na podstawie zapytania (heurystyki)",
+                "description": "Picks a policy automatically from the query (heuristics)",
             },
             {
                 "id": "text",
-                "name": "TekstRAG",
-                "description": "Standardowa polityka RAG, która wykorzystuje fragmenty tekstu jako kontekst."
+                "name": "TextRAG",
+                "description": "Standard RAG policy that uses text fragments as context."
             },
             {
                 "id": "facts",
-                "name": "FaktRAG",
-                "description": "Polityka RAG, która wykorzystuje wyekstrahowane fakty jako kontekst."
+                "name": "FactRAG",
+                "description": "RAG policy that uses extracted facts as context."
             },
             {
                 "id": "graph",
-                "name": "GrafRAG",
-                "description": "Polityka RAG, która wykorzystuje graf wiedzy jako kontekst."
+                "name": "GraphRAG",
+                "description": "RAG policy that uses the knowledge graph as context."
             },
             {
                 "id": "hybrid",
-                "name": "HybrydRAG",
-                "description": "Polityka RAG, która łączy TekstRAG, FaktRAG i GrafRAG (fuzja późna)."
+                "name": "HybridRAG",
+                "description": "RAG policy that combines TextRAG, FactRAG and GraphRAG (late fusion)."
             },
             {
                 "id": "smart_hybrid",
-                "name": "SmartHybrydRAG",
-                "description": "Inteligentny RAG z automatycznym wyborem strategii na podstawie analizy kosztów i wydajności."
+                "name": "SmartHybridRAG",
+                "description": "Smart RAG that picks a strategy from a cost and performance analysis."
             }
         ]
     
     def get_search_history(self, skip: int = 0, limit: int = 100) -> List[SearchQueryModel]:
-        """Pobierz historię wyszukiwania
+        """Returns the search history
         
         Args:
-            skip: Liczba zapytań do pominięcia
-            limit: Maksymalna liczba zapytań do zwrócenia
+            skip: Number of queries to skip
+            limit: Maximum number of queries to return
             
         Returns:
-            Lista zapytań
+            List of queries
         """
         return self.db.query(SearchQueryModel).order_by(SearchQueryModel.created_at.desc()).offset(skip).limit(limit).all()
     
     def get_search_query(self, search_id: int) -> Optional[SearchQueryModel]:
-        """Pobierz zapytanie po ID
+        """Returns a query by ID
         
         Args:
-            search_id: ID zapytania
+            search_id: Query ID
             
         Returns:
-            Zapytanie lub None, jeśli nie znaleziono
+            The query, or None if not found
         """
         return self.db.query(SearchQueryModel).filter(SearchQueryModel.id == search_id).first()
     
     def get_search_details(self, search_id: int) -> Optional[SearchQueryModel]:
-        """Pobierz szczegóły wyszukiwania (alias dla get_search_query)
+        """Returns search details (alias for get_search_query)
         
         Args:
             search_id: ID wyszukiwania
             
         Returns:
-            Wyszukiwanie lub None
+            The search, or None
         """
         return self.get_search_query(search_id)

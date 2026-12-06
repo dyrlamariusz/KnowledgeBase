@@ -12,7 +12,7 @@ connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite")
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Tworzenie tabel (dla prostoty demonstracyjnej)
+# Create the tables (kept simple for the demo)
 Base.metadata.create_all(bind=engine)
 
 def get_db():

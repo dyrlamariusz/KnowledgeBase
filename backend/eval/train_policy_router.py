@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Trenuje model ML do wyboru polityki RAG na podstawie zapytań użytkowników.
+"""Trains an ML model that picks the RAG policy from user queries.
 
-Wymaga scikit-learn + joblib. Dane treningowe pobierane są z tabeli SearchQuery
-– zakładamy, że pole `policy` przechowuje typ użytej polityki.
+Needs scikit-learn + joblib. Training data comes from the SearchQuery table
+- the `policy` field is assumed to hold the policy type that was used.
 
-Przykład:
+Example:
     python backend/eval/train_policy_router.py --out models/policy_router.joblib \
         --min-per-class 5
 """
@@ -50,9 +50,9 @@ def load_training_data(session, min_per_class: int) -> Tuple[List[str], List[str
         policies.append(policy)
 
     if not queries:
-        raise ValueError("Brak danych treningowych (tabela search_queries jest pusta)")
+        raise ValueError("No training data (the search_queries table is empty)")
 
-    # Sprawdź klasy – odfiltruj te, które mają zbyt mało przykładów
+    # Check the classes - drop those with too few examples
     filtered_queries: List[str] = []
     filtered_policies: List[str] = []
     for policy in sorted(set(policies)):
@@ -65,7 +65,7 @@ def load_training_data(session, min_per_class: int) -> Tuple[List[str], List[str
 
     if not filtered_queries:
         raise ValueError(
-            "Za mało danych na klasę – zwiększ ilość zapytań lub obniż próg min-per-class"
+            "Not enough data per class - add more queries or lower min-per-class"
         )
 
     return filtered_queries, filtered_policies
@@ -91,8 +91,8 @@ def train_model(queries: List[str], policies: List[str]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train ML policy router")
-    parser.add_argument("--out", required=True, help="Ścieżka do zapisu modelu (joblib)")
-    parser.add_argument("--min-per-class", type=int, default=5, help="Minimalna liczba przykładów na klasę")
+    parser.add_argument("--out", required=True, help="Path to save the model (joblib)")
+    parser.add_argument("--min-per-class", type=int, default=5, help="Minimum number of examples per class")
     args = parser.parse_args()
 
     session = SessionLocal()
@@ -106,7 +106,7 @@ def main() -> None:
     out_path = Path(args.out).expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(payload, out_path)
-    print(f"Zapisano model ML policy routera do {out_path}")
+    print(f"Saved the ML policy router model to {out_path}")
 
 
 if __name__ == "__main__":

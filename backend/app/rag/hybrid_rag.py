@@ -25,9 +25,9 @@ def _minmax(values: List[float]) -> List[float]:
 
 
 class HybridRAG(RAGPolicy):
-    """Polityka hybrydowa: łączy wyniki TextRAG, FactRAG i GraphRAG.
+    """Hybrid policy: combines TextRAG, FactRAG and GraphRAG results.
 
-    Fuzja późna (late fusion) z normalizacją min–max i wagami z konfiguracji.
+    Late fusion with min-max normalisation and weights from the configuration.
     """
 
     def __init__(self, config: Optional[RAGSettings] = None) -> None:
@@ -70,7 +70,7 @@ class HybridRAG(RAGPolicy):
             for p in graph_ctx.get("paths", [])
         ]
 
-        # Normalizacja min–max w obrębie każdego typu
+        # Min-max normalisation within each result type
         def _norm(items: List[Dict[str, Any]]) -> None:
             scores = _minmax([i["score_raw"] for i in items])
             for i, s in zip(items, scores):
@@ -124,34 +124,34 @@ class HybridRAG(RAGPolicy):
         fused = context.get("fused", [])
         if not fused:
             return {
-                "response": "Brak kontekstu do odpowiedzi.",
+                "response": "No context to answer from.",
                 "elapsed_time": 0.0,
                 "tokens_used": 0,
                 "model": "no-context",
                 "temperature": self.config.temperature,
             }
 
-        # Zbuduj zwięzły kontekst mieszany
+        # Build a compact mixed context
         lines: List[str] = []
         for item in fused[:8]:
             t = item["type"]
             p = item["payload"]
             if t == "text":
-                title = p.get("article_title") or "Źródło"
+                title = p.get("article_title") or "Source"
                 pos = p.get("position")
                 snippet = (p.get("content") or "").replace("\n", " ")[:300]
                 label = f"{title}, frag {pos}" if pos is not None else title
                 lines.append(f"[FRAG] {label}: {snippet}")
             elif t == "fact":
-                lines.append(f"[FAKT] ({p.get('similarity',0):.0%}/{p.get('confidence',0):.0%}) {p.get('content','')}")
+                lines.append(f"[FACT] ({p.get('similarity',0):.0%}/{p.get('confidence',0):.0%}) {p.get('content','')}")
             else:
                 nodes = [n.get("name") for n in p.get("nodes", [])]
-                lines.append(f"[GRAF] Ścieżka: {' -> '.join(nodes)}")
+                lines.append(f"[GRAPH] Path: {' -> '.join(nodes)}")
 
         system = (
-            "Odpowiadaj wyłącznie na podstawie kontekstu. Dodawaj krótkie cytowania lub wskazania ścieżek."
+            "Answer only from the context. Add short citations or point to the graph paths you used."
         )
-        user = f"Pytanie: {query}\n\nKontekst:\n" + "\n".join(lines) + "\n\nZwięźle odpowiedz."
+        user = f"Question: {query}\n\nContext:\n" + "\n".join(lines) + "\n\nAnswer concisely."
 
         if llm.is_enabled:
             try:
@@ -161,7 +161,7 @@ class HybridRAG(RAGPolicy):
                     temperature=self.config.temperature,
                     max_tokens=min(self.config.max_tokens, 700),
                 )
-                text = result.text or "Brak odpowiedzi."
+                text = result.text or "No answer."
                 tokens = (
                     int(result.usage.get("total_tokens"))
                     if isinstance(result.usage.get("total_tokens"), int)

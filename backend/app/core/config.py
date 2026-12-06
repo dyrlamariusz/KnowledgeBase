@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "rag_system")
     SQLALCHEMY_DATABASE_URI: str = os.getenv(
         "DATABASE_URL",
-        "sqlite:///./app.db"  # Domyślnie SQLite dla lokalnego uruchomienia
+        "sqlite:///./app.db"  # SQLite by default for local runs
     )
     
     # JanusGraph (replacing Neo4j)

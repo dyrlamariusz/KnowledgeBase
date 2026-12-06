@@ -25,16 +25,16 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 async def get_system_stats(
     db: Session = Depends(get_db)
 ):
-    """Pobiera statystyki aplikacji"""
+    """Returns application statistics"""
     try:
-        # Statystyki aplikacji zamiast systemu
+        # Application statistics instead of host metrics
         articles_count = db.query(func.count(ArticleModel.id)).scalar()
         facts_count = db.query(func.count(FactModel.id)).scalar()
         entities_count = db.query(func.count(EntityModel.id)).scalar()
         relations_count = db.query(func.count(RelationModel.id)).scalar()
         users_count = db.query(func.count(UserModel.id)).scalar()
         
-        # Statystyki aktywności (ostatnie 30 dni)
+        # Activity statistics (last 30 days)
         thirty_days_ago = datetime.utcnow() - timedelta(days=30)
         recent_articles = db.query(func.count(ArticleModel.id)).filter(
             ArticleModel.created_at >= thirty_days_ago
@@ -44,21 +44,37 @@ async def get_system_stats(
             UserModel.created_at >= thirty_days_ago
         ).scalar()
         
-        # Rozmiar bazy danych
+        # Database size
         db_path = "app.db"
         db_size_mb = 0
         if os.path.exists(db_path):
             db_size_mb = round(os.path.getsize(db_path) / (1024 * 1024), 2)
         
-        # Status aplikacji
+        # Application status
         app_status = "healthy"
         if articles_count == 0:
             app_status = "no_content"
-        elif users_count == 1:  # tylko admin
+        elif users_count == 1:  # only the admin
             app_status = "setup_needed"
         
+        # Host metrics for the dashboard tiles
+        memory = psutil.virtual_memory()
+        disk = psutil.disk_usage("/")
+        uptime_seconds = int(time.time() - psutil.boot_time())
+        gb = 1024 ** 3
+
         return {
             "app_status": app_status,
+            "system_status": "healthy" if app_status == "healthy" else "warning",
+            "cpu_usage_percent": psutil.cpu_percent(interval=0.2),
+            "cpu_count": psutil.cpu_count(),
+            "memory_usage_percent": memory.percent,
+            "memory_used_gb": round(memory.used / gb, 1),
+            "memory_total_gb": round(memory.total / gb, 1),
+            "disk_usage_percent": disk.percent,
+            "disk_used_gb": round(disk.used / gb, 1),
+            "disk_total_gb": round(disk.total / gb, 1),
+            "uptime": f"{uptime_seconds // 86400}d {uptime_seconds % 86400 // 3600}h {uptime_seconds % 3600 // 60}m",
             "total_articles": articles_count,
             "total_facts": facts_count,
             "total_entities": entities_count,
@@ -73,41 +89,41 @@ async def get_system_stats(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas pobierania statystyk aplikacji: {str(e)}"
+            detail=f"Error while fetching application statistics: {str(e)}"
         )
 
 @router.get("/users-stats")
 async def get_users_stats(
     db: Session = Depends(get_db)
 ):
-    """Pobiera szczegółowe statystyki użytkowników"""
+    """Returns detailed user statistics"""
     try:
-        # Łączna liczba użytkowników
+        # Total number of users
         total_users = db.query(func.count(UserModel.id)).scalar()
         
-        # Użytkownicy według ról (poprawione nazwy ról)
+        # Users by role
         admin_users = db.query(func.count(UserModel.id)).filter(UserModel.role == "administrator").scalar()
         editor_users = db.query(func.count(UserModel.id)).filter(UserModel.role == "editor").scalar()
         regular_users = db.query(func.count(UserModel.id)).filter(UserModel.role == "user").scalar()
         
-        # Aktywni użytkownicy (zalogowani w ostatnich 7 dniach)
+        # Active users (logged in during the last 7 days)
         week_ago = datetime.utcnow() - timedelta(days=7)
         active_users = db.query(func.count(UserModel.id)).filter(
             UserModel.last_login >= week_ago
         ).scalar()
         
-        # Nowi użytkownicy w ostatnim miesiącu
+        # New users in the last month
         month_ago = datetime.utcnow() - timedelta(days=30)
         new_users_month = db.query(func.count(UserModel.id)).filter(
             UserModel.created_at >= month_ago
         ).scalar()
         
-        # Zweryfikowani użytkownicy
+        # Verified users
         verified_users = db.query(func.count(UserModel.id)).filter(
             UserModel.is_verified == True
         ).scalar()
         
-        # Nieaktywni użytkownicy
+        # Inactive users
         inactive_users = db.query(func.count(UserModel.id)).filter(
             UserModel.is_active == False
         ).scalar()
@@ -127,24 +143,24 @@ async def get_users_stats(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas pobierania statystyk użytkowników: {str(e)}"
+            detail=f"Error while fetching user statistics: {str(e)}"
         )
 
 @router.get("/database-stats")
 async def get_database_stats(
     db: Session = Depends(get_db)
 ):
-    """Pobiera statystyki bazy danych"""
+    """Returns database statistics"""
     try:
-        # Liczba rekordów w tabelach
+        # Record counts per table
         articles_count = db.query(func.count(ArticleModel.id)).scalar()
         facts_count = db.query(func.count(FactModel.id)).scalar()
         entities_count = db.query(func.count(EntityModel.id)).scalar()
         relations_count = db.query(func.count(RelationModel.id)).scalar()
         users_count = db.query(func.count(UserModel.id)).scalar()
         
-        # Rozmiar bazy danych
-        db_path = "app.db"  # Ścieżka do bazy SQLite
+        # Database size
+        db_path = "app.db"  # Path to the SQLite database
         db_size_mb = 0
         if os.path.exists(db_path):
             db_size_mb = round(os.path.getsize(db_path) / (1024 * 1024), 2)
@@ -161,30 +177,30 @@ async def get_database_stats(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas pobierania statystyk bazy danych: {str(e)}"
+            detail=f"Error while fetching database statistics: {str(e)}"
         )
 
 
 @router.get("/graph/status")
 async def graph_status(db: Session = Depends(get_db)):
-    """Sprawdź status połączenia z grafem wiedzy"""
+    """Checks the connection to the knowledge graph"""
     try:
         graph_service = get_sql_graph_service(db)
         is_connected = graph_service.test_connection()
         return {
             "status": "connected" if is_connected else "disconnected",
-            "message": "Graf wiedzy jest dostępny" if is_connected else "Brak połączenia z grafem wiedzy"
+            "message": "Knowledge graph is available" if is_connected else "No connection to the knowledge graph"
         }
     except Exception as e:
         return {
             "status": "error",
-            "message": f"Błąd podczas sprawdzania połączenia: {str(e)}"
+            "message": f"Error while checking the connection: {str(e)}"
         }
 
 
 @router.post("/graph/rebuild")
 async def rebuild_graph(db: Session = Depends(get_db)):
-    """Odbuduj graf wiedzy z istniejących faktów z wykorzystaniem nowych typów relacji"""
+    """Rebuilds the knowledge graph from existing facts using the new relation types"""
     try:
         from app.services.fact_extraction_service import FactExtractionService
         from app.services.graph_update_service import graph_update_service
@@ -193,25 +209,25 @@ async def rebuild_graph(db: Session = Depends(get_db)):
         fact_service = FactService(db)
         fact_extraction_service = FactExtractionService()
         
-        # Ustaw sesję bazy danych dla graph_update_service
+        # Give graph_update_service a database session
         graph_update_service.set_db_session(db)
         
-        # Sprawdź, czy GraphUpdateService jest włączony
+        # Check whether GraphUpdateService is enabled
         if not graph_update_service.is_enabled:
             raise HTTPException(status_code=503, detail="Graph update service is not available")
         
-        # Pobierz wszystkie istniejące fakty z bazy danych
+        # Load all existing facts from the database
         existing_facts = db.query(FactModel).all()
         
-        # Użyj GraphUpdateService do aktualizacji grafu z istniejącymi faktami
+        # Use GraphUpdateService to update the graph with the existing facts
         result = graph_update_service.update_graph_from_facts(existing_facts)
         
-        # Sprawdź, czy wystąpił błąd w GraphUpdateService
+        # Check whether GraphUpdateService reported an error
         if "error" in result:
             raise HTTPException(status_code=500, detail=f"Graph update service error: {result['error']}")
         
         return {
-            "message": f"Odbudowano graf z {result.get('relations_created', 0)} relacji i {result.get('entities_created', 0)} encji",
+            "message": f"Rebuilt the graph with {result.get('relations_created', 0)} relations and {result.get('entities_created', 0)} entities",
             "entities_created": result.get('entities_created', 0),
             "relations_created": result.get('relations_created', 0),
             "total_facts_processed": len(existing_facts),
@@ -221,17 +237,17 @@ async def rebuild_graph(db: Session = Depends(get_db)):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Błąd podczas odbudowy grafu: {e}")
-        raise HTTPException(status_code=500, detail=f"Błąd podczas odbudowy grafu: {str(e)}")
+        logger.error(f"Error while rebuilding the graph: {e}")
+        raise HTTPException(status_code=500, detail=f"Error while rebuilding the graph: {str(e)}")
 
 
 @router.get("/graph/stats")
 async def graph_stats(db: Session = Depends(get_db)):
-    """Pobierz statystyki grafu wiedzy"""
+    """Returns knowledge graph statistics"""
     try:
         graph_service = get_sql_graph_service(db)
         
-        # Pobierz statystyki z serwisu grafu
+        # Read statistics from the graph service
         stats = graph_service.get_graph_statistics()
         
         return {
@@ -244,20 +260,20 @@ async def graph_stats(db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas pobierania statystyk grafu: {str(e)}"
+            detail=f"Error while fetching graph statistics: {str(e)}"
         )
 
 
 @router.post("/graph/seed-demo")
 async def graph_seed_demo(variant: str = "medium", db: Session = Depends(get_db)):
-    """Dodaje rozbudowane przykładowe dane grafowe
+    """Adds an extended set of sample graph data
 
     variant: small | medium | large
     """
     try:
         graph_service = get_sql_graph_service(db)
         
-        # Dodaj przykładowe encje
+        # Add sample entities
         entities = []
         if variant == "small":
             entity_data = [
@@ -270,7 +286,7 @@ async def graph_seed_demo(variant: str = "medium", db: Session = Depends(get_db)
                 ("Jan Kowalski", "PERSON"),
                 ("Anna Nowak", "PERSON"),
                 ("Warszawa", "LOCATION"),
-                ("Kraków", "LOCATION"),
+                ("Krakow", "LOCATION"),
                 ("Python", "TECHNOLOGY"),
                 ("JavaScript", "TECHNOLOGY"),
                 ("Uniwersytet Warszawski", "ORGANIZATION")
@@ -279,10 +295,10 @@ async def graph_seed_demo(variant: str = "medium", db: Session = Depends(get_db)
             entity_data = [
                 ("Jan Kowalski", "PERSON"),
                 ("Anna Nowak", "PERSON"),
-                ("Piotr Wiśniewski", "PERSON"),
+                ("Piotr Wisniewski", "PERSON"),
                 ("Warszawa", "LOCATION"),
-                ("Kraków", "LOCATION"),
-                ("Gdańsk", "LOCATION"),
+                ("Krakow", "LOCATION"),
+                ("Gdansk", "LOCATION"),
                 ("Python", "TECHNOLOGY"),
                 ("JavaScript", "TECHNOLOGY"),
                 ("React", "TECHNOLOGY"),
@@ -295,75 +311,75 @@ async def graph_seed_demo(variant: str = "medium", db: Session = Depends(get_db)
             entity_id = graph_service.upsert_entity(name=name, entity_type=entity_type)
             entities.append(entity_id)
         
-        # Dodaj przykładowe relacje
+        # Add sample relations
         relations_count = 0
         if len(entities) >= 2:
-            # Dodaj kilka przykładowych relacji
+            # Add a few sample relations
             for i in range(0, len(entities) - 1, 2):
                 if i + 1 < len(entities):
                     graph_service.upsert_relation(
                         source_id=entities[i],
                         target_id=entities[i + 1],
-                        relation_type="powiązany",
+                        relation_type="related_to",
                         weight=0.8
                     )
                     relations_count += 1
         
         return {
             "variant": variant,
-            "message": f"Dodano przykładowe dane grafowe ({variant})",
+            "message": f"Added sample graph data ({variant})",
             "details": {
                 "entities_added": len(entities),
                 "relations_added": relations_count
             }
         }
     except Exception as e:
-        logger.error(f"Błąd podczas dodawania przykładowych danych: {e}")
+        logger.error(f"Error while adding sample data: {e}")
         raise HTTPException(
             status_code=500, 
-            detail=f"Błąd podczas dodawania przykładowych danych: {str(e)}"
+            detail=f"Error while adding sample data: {str(e)}"
         )
 
-# Globalna zmienna do przechowywania stanu konserwacji
+# Global variable that holds the maintenance mode state
 maintenance_mode = False
 
 @router.get("/maintenance-status")
 async def get_maintenance_status():
-    """Sprawdza status trybu konserwacji"""
+    """Returns the maintenance mode status"""
     return {"maintenance_mode": maintenance_mode}
 
 @router.post("/maintenance/enable")
 async def enable_maintenance_mode():
-    """Włącza tryb konserwacji"""
+    """Enables maintenance mode"""
     global maintenance_mode
     maintenance_mode = True
-    return {"message": "Tryb konserwacji został włączony", "maintenance_mode": True}
+    return {"message": "Maintenance mode enabled", "maintenance_mode": True}
 
 @router.post("/maintenance/disable")
 async def disable_maintenance_mode():
-    """Wyłącza tryb konserwacji"""
+    """Disables maintenance mode"""
     global maintenance_mode
     maintenance_mode = False
-    return {"message": "Tryb konserwacji został wyłączony", "maintenance_mode": False}
+    return {"message": "Maintenance mode disabled", "maintenance_mode": False}
 
 @router.post("/backup/create")
 async def create_backup():
-    """Tworzy kopię zapasową bazy danych"""
+    """Creates a database backup"""
     try:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup_filename = f"backup_{timestamp}.db"
         backup_path = f"backups/{backup_filename}"
         
-        # Utwórz katalog backups jeśli nie istnieje
+        # Create the backups directory if it does not exist
         os.makedirs("backups", exist_ok=True)
         
-        # Skopiuj bazę danych
+        # Copy the database
         if os.path.exists("app.db"):
             shutil.copy2("app.db", backup_path)
             backup_size_mb = round(os.path.getsize(backup_path) / (1024 * 1024), 2)
             
             return {
-                "message": "Kopia zapasowa została utworzona pomyślnie",
+                "message": "Backup created successfully",
                 "backup_filename": backup_filename,
                 "backup_path": backup_path,
                 "backup_size_mb": backup_size_mb,
@@ -372,17 +388,17 @@ async def create_backup():
         else:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Plik bazy danych nie został znaleziony"
+                detail="Database file not found"
             )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas tworzenia kopii zapasowej: {str(e)}"
+            detail=f"Error while creating the backup: {str(e)}"
         )
 
 @router.get("/backups/list")
 async def list_backups():
-    """Lista dostępnych kopii zapasowych"""
+    """Lists available backups"""
     try:
         backups_dir = "backups"
         if not os.path.exists(backups_dir):
@@ -399,21 +415,21 @@ async def list_backups():
                     "created_at": datetime.fromtimestamp(stat.st_ctime).isoformat()
                 })
         
-        # Sortuj według daty utworzenia (najnowsze pierwsze)
+        # Sort by creation date (newest first)
         backups.sort(key=lambda x: x['created_at'], reverse=True)
         
         return {"backups": backups}
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas pobierania listy kopii zapasowych: {str(e)}"
+            detail=f"Error while listing backups: {str(e)}"
         )
 
 
 # System Settings Endpoints
 @router.get("/system-settings", response_model=SystemSettingsResponse)
 async def get_system_settings():
-    """Pobiera aktualne ustawienia systemowe"""
+    """Returns the current system settings"""
     try:
         return SystemSettingsResponse(
             chunk_size=settings.CHUNK_SIZE,
@@ -431,7 +447,7 @@ async def get_system_settings():
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas pobierania ustawień systemowych: {str(e)}"
+            detail=f"Error while fetching system settings: {str(e)}"
         )
 
 
@@ -439,12 +455,12 @@ async def get_system_settings():
 async def update_system_settings(
     settings_update: SystemSettingsUpdate
 ):
-    """Aktualizuje ustawienia systemowe"""
+    """Updates the system settings"""
     try:
-        # Ścieżka do pliku .env
+        # Path to the .env file
         env_file_path = ".env"
         
-        # Wczytaj istniejące zmienne środowiskowe z pliku .env
+        # Read existing environment variables from the .env file
         env_vars = {}
         if os.path.exists(env_file_path):
             with open(env_file_path, 'r') as f:
@@ -454,22 +470,22 @@ async def update_system_settings(
                         key, value = line.split('=', 1)
                         env_vars[key] = value
         
-        # Aktualizuj zmienne środowiskowe na podstawie przesłanych danych
+        # Update environment variables from the submitted data
         update_data = settings_update.model_dump(exclude_unset=True)
         
         for field_name, value in update_data.items():
             env_key = field_name.upper()
             env_vars[env_key] = str(value)
-            # Aktualizuj również w bieżącej sesji
+            # Also update them in the running process
             os.environ[env_key] = str(value)
             setattr(settings, env_key, value)
         
-        # Zapisz zaktualizowane zmienne do pliku .env
+        # Write the updated variables to the .env file
         with open(env_file_path, 'w') as f:
             for key, value in env_vars.items():
                 f.write(f"{key}={value}\n")
         
-        # Zwróć zaktualizowane ustawienia
+        # Return the updated settings
         return SystemSettingsResponse(
             chunk_size=settings.CHUNK_SIZE,
             chunk_overlap=settings.CHUNK_OVERLAP,
@@ -486,15 +502,15 @@ async def update_system_settings(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas aktualizacji ustawień systemowych: {str(e)}"
+            detail=f"Error while updating system settings: {str(e)}"
         )
 
 
 @router.post("/system-settings/reset")
 async def reset_system_settings():
-    """Resetuje ustawienia systemowe do wartości domyślnych"""
+    """Resets the system settings to their defaults"""
     try:
-        # Domyślne wartości
+        # Default values
         default_settings = {
             "CHUNK_SIZE": "1000",
             "CHUNK_OVERLAP": "200",
@@ -509,10 +525,10 @@ async def reset_system_settings():
             "BATCH_SIZE": "10"
         }
         
-        # Ścieżka do pliku .env
+        # Path to the .env file
         env_file_path = ".env"
         
-        # Wczytaj istniejące zmienne środowiskowe
+        # Read existing environment variables
         env_vars = {}
         if os.path.exists(env_file_path):
             with open(env_file_path, 'r') as f:
@@ -522,20 +538,20 @@ async def reset_system_settings():
                         key, value = line.split('=', 1)
                         env_vars[key] = value
         
-        # Aktualizuj do wartości domyślnych
+        # Reset to the default values
         for key, value in default_settings.items():
             env_vars[key] = value
             os.environ[key] = value
             setattr(settings, key, int(value) if value.isdigit() else float(value) if '.' in value else value)
         
-        # Zapisz do pliku .env
+        # Save to the .env file
         with open(env_file_path, 'w') as f:
             for key, value in env_vars.items():
                 f.write(f"{key}={value}\n")
         
-        return {"message": "Ustawienia systemowe zostały zresetowane do wartości domyślnych"}
+        return {"message": "System settings were reset to their defaults"}
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Błąd podczas resetowania ustawień systemowych: {str(e)}"
+            detail=f"Error while resetting system settings: {str(e)}"
         )

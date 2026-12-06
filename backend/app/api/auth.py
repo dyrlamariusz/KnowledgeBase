@@ -17,7 +17,7 @@ async def register_user(
     user_create: UserCreate,
     db: Session = Depends(get_db)
 ):
-    """Rejestracja nowego użytkownika"""
+    """Registers a new user"""
     try:
         user = auth_service.create_user(db, user_create)
         return user
@@ -26,7 +26,7 @@ async def register_user(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Błąd podczas tworzenia użytkownika"
+            detail="Error while creating the user"
         )
 
 @router.post("/login", response_model=Token)
@@ -34,17 +34,17 @@ async def login_user(
     user_login: UserLogin,
     db: Session = Depends(get_db)
 ):
-    """Logowanie użytkownika"""
+    """Logs a user in"""
     user = auth_service.authenticate_user(db, user_login.username, user_login.password)
     
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowa nazwa użytkownika lub hasło",
+            detail="Invalid username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # Utwórz token dostępu
+    # Create the access token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = auth_service.create_access_token(
         data={"sub": user.username}, expires_delta=access_token_expires
@@ -74,8 +74,8 @@ DEMO_USER = {
 
 @router.get("/me", response_model=User)
 async def get_current_user_info():
-    """Pobiera informacje o aktualnie zalogowanym użytkowniku"""
-    # Zwracamy przykładowego użytkownika dla demonstracji
+    """Returns the currently logged-in user"""
+    # Returns the demo user
     return DEMO_USER
 
 @router.put("/me", response_model=User)
@@ -83,16 +83,16 @@ async def update_current_user(
     user_update: UserUpdate,
     db: Session = Depends(get_db)
 ):
-    """Aktualizuje dane aktualnie zalogowanego użytkownika"""
-    # Dla demonstracji zwracamy przykładowego użytkownika
+    """Updates the currently logged-in user"""
+    # Returns the demo user
     return DEMO_USER
 
 @router.post("/logout")
 async def logout_user():
-    """Wylogowanie użytkownika"""
-    return {"message": "Pomyślnie wylogowano"}
+    """Logs the user out"""
+    return {"message": "Logged out"}
 
-# Endpointy zarządzania użytkownikami
+# User management endpoints
 
 @router.get("/users", response_model=List[User])
 async def get_all_users(
@@ -100,7 +100,7 @@ async def get_all_users(
     limit: int = 100,
     db: Session = Depends(get_db)
 ):
-    """Pobiera listę wszystkich użytkowników"""
+    """Lists all users"""
     users = auth_service.get_all_users(db, skip=skip, limit=limit)
     return users
 
@@ -109,13 +109,13 @@ async def get_user_by_id(
     user_id: int,
     db: Session = Depends(get_db)
 ):
-    """Pobiera użytkownika po ID"""
+    """Returns a user by ID"""
     user = auth_service.get_user_by_id(db, user_id)
     
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Użytkownik nie znaleziony"
+            detail="User not found"
         )
     
     return user
@@ -126,14 +126,14 @@ async def update_user_by_admin(
     user_update: UserUpdate,
     db: Session = Depends(get_db)
 ):
-    """Aktualizuje użytkownika"""
+    """Updates a user"""
     update_data = user_update.dict(exclude_unset=True)
     updated_user = auth_service.update_user(db, user_id, update_data)
     
     if not updated_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Użytkownik nie znaleziony"
+            detail="User not found"
         )
     
     return updated_user
@@ -143,23 +143,23 @@ async def delete_user_by_admin(
     user_id: int,
     db: Session = Depends(get_db)
 ):
-    """Usuwa użytkownika (soft delete)"""
+    """Deletes a user (soft delete)"""
     success = auth_service.delete_user(db, user_id)
     
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Użytkownik nie znaleziony"
+            detail="User not found"
         )
     
-    return {"message": "Użytkownik został pomyślnie usunięty"}
+    return {"message": "User deleted"}
 
 @router.post("/users", response_model=User, status_code=status.HTTP_201_CREATED)
 async def create_user_by_admin(
     user_create: UserCreate,
     db: Session = Depends(get_db)
 ):
-    """Tworzy nowego użytkownika"""
+    """Creates a new user"""
     try:
         user = auth_service.create_user(db, user_create)
         return user
@@ -168,5 +168,5 @@ async def create_user_by_admin(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Błąd podczas tworzenia użytkownika"
+            detail="Error while creating the user"
         )

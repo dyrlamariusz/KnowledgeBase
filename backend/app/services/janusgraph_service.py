@@ -30,13 +30,13 @@ class JanusGraphService:
             self._connected = False
             self._retry_attempts = settings.JANUSGRAPH_RETRY_ATTEMPTS
             self._initialized = True
-            # Nie łączymy automatycznie przy inicjalizacji w kontekście async
+            # Do not connect automatically during init in an async context
             # self.connect()
         
     def connect(self) -> bool:
         """Establish connection to JanusGraph server."""
         try:
-            # Zamknij poprzednie połączenie jeśli istnieje
+            # Close the previous connection if there is one
             if self._client:
                 try:
                     self._client.close()
@@ -44,11 +44,11 @@ class JanusGraphService:
                     pass
                 self._client = None
                 
-            # Użyj synchronicznego klienta aby uniknąć problemów z pętlą zdarzeń
+            # Use the synchronous client to avoid event loop issues
             from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
             from gremlin_python.process.anonymous_traversal import traversal
             
-            # Utwórz połączenie
+            # Create the connection
             connection = DriverRemoteConnection(
                 f'ws://{settings.JANUSGRAPH_HOST}:{settings.JANUSGRAPH_PORT}/gremlin',
                 'g'
@@ -58,7 +58,7 @@ class JanusGraphService:
             g = traversal().withRemote(connection)
             result = g.V().limit(1).toList()
             
-            # Zapisz połączenie jako klienta
+            # Store the connection as the client
             self._client = connection
             self._connected = True
             logger.info("Connected to JanusGraph at %s:%s", 
@@ -91,22 +91,22 @@ class JanusGraphService:
             if not self._connected or not self._client:
                 return {
                     "status": "disconnected",
-                    "message": "Brak połączenia z JanusGraph"
+                    "message": "No connection to JanusGraph"
                 }
             
-            # Użyj istniejącej metody get_graph_stats która już działa
+            # Reuse get_graph_stats, which already works
             stats = self.get_graph_stats()
             return {
                 "status": "connected",
-                "message": "Połączenie z JanusGraph działa poprawnie",
+                "message": "JanusGraph connection is working",
                 "vertices": stats.get("vertices", 0),
                 "edges": stats.get("edges", 0)
             }
         except Exception as e:
-            logger.error(f"Błąd podczas sprawdzania połączenia: {e}")
+            logger.error(f"Error while checking the connection: {e}")
             return {
                 "status": "error",
-                "message": f"Błąd podczas sprawdzania połączenia: {str(e)}"
+                "message": f"Error while checking the connection: {str(e)}"
             }
     
     def execute_query(self, query: str, bindings: Optional[Dict[str, Any]] = None) -> List[Any]:
@@ -116,16 +116,16 @@ class JanusGraphService:
                 raise ConnectionError("Cannot connect to JanusGraph")
         
         try:
-            # Użyj traversal API zamiast submit dla lepszej kompatybilności
+            # Use the traversal API instead of submit for better compatibility
             from gremlin_python.process.anonymous_traversal import traversal
             g = traversal().withRemote(self._client)
             
-            # Wykonaj zapytanie używając traversal API
+            # Run the query with the traversal API
             if "g.V()" in query:
-                # Dla prostych zapytań vertex
+                # Simple vertex queries
                 result = g.V().limit(1).toList()
             else:
-                # Fallback do submit dla bardziej złożonych zapytań
+                # Fall back to submit for more complex queries
                 if bindings:
                     result = self._client.submit(query, bindings).all().result()
                 else:
@@ -254,7 +254,7 @@ class JanusGraphService:
             if not self.is_connected():
                 return None
             
-            # Użyj traversal API bezpośrednio
+            # Use the traversal API directly
             from gremlin_python.process.anonymous_traversal import traversal
             from gremlin_python.process.graph_traversal import __
             g = traversal().withRemote(self._client)
@@ -290,7 +290,7 @@ class JanusGraphService:
             if not self.is_connected():
                 return False
             
-            # Użyj traversal API bezpośrednio
+            # Use the traversal API directly
             from gremlin_python.process.anonymous_traversal import traversal
             from gremlin_python.process.graph_traversal import __
             g = traversal().withRemote(self._client)
@@ -299,10 +299,10 @@ class JanusGraphService:
             clean_source_id = source_id.replace('v[', '').replace(']', '') if isinstance(source_id, str) else str(source_id)
             clean_target_id = target_id.replace('v[', '').replace(']', '') if isinstance(target_id, str) else str(target_id)
             
-            # Sprawdź czy relacja istnieje
+            # Check whether the relation exists
             existing_edges = g.V(clean_source_id).outE(relation_type).where(__.inV().hasId(clean_target_id)).toList()
             if existing_edges:
-                # Pobierz bieżącą wagę i zwiększ o przekazaną wartość
+                # Read the current weight and add the given value
                 try:
                     edge_id = existing_edges[0].id
                     current_vals = g.E(edge_id).values('weight').toList()
@@ -316,7 +316,7 @@ class JanusGraphService:
                 upd.next()
                 return True
             else:
-                # Utwórz nową relację
+                # Create a new relation
                 edge = g.V(clean_source_id).addE(relation_type).to(__.V(clean_target_id)).property('weight', float(weight))
                 if evidence_fact_id is not None:
                     edge = edge.property('evidence_fact_id', evidence_fact_id)

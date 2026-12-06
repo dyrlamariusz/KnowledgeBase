@@ -2,17 +2,17 @@
 """
 TRACe-like evaluation adapter.
 
-Łączy wyniki systemu per zapytanie z etykietami referencyjnymi (adherence,
-completeness, utilization, relevance) i liczy agregaty per polityka.
+Joins per-query system results with reference labels (adherence,
+completeness, utilization, relevance) and computes aggregates per policy.
 
-Wejście:
- - --system: JSON z wierszami per zapytanie (output z run_quality_eval.py lub smoke_eval.py)
-   Wymagane pola: qid, policy (text|facts|graph|hybrid). Pozostałe pomijane.
+Input:
+ - --system: JSON with one row per query (output of run_quality_eval.py or smoke_eval.py)
+   Required fields: qid, policy (text|facts|graph|hybrid). Other fields are ignored.
  - --labels: JSONL z wierszami o polach: id, adherence (0/1), completeness (0..1), utilization (0..1)
-   Nazwy pól można zmienić parametrami CLI.
+   Field names can be changed with CLI options.
 
-Wyjście:
- - JSON z agregatami TRACe per polityka.
+Output:
+ - JSON with TRACe aggregates per policy.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def load_system(path: str) -> List[Dict[str, Any]]:
         data = json.load(f)
         if isinstance(data, list):
             return data
-        raise ValueError('Oczekiwano listy rekordów w pliku systemowym')
+        raise ValueError('Expected a list of records in the system file')
 
 
 def load_labels(path: str, id_field: str, adh_field: str, comp_field: str, util_field: str) -> Dict[str, Dict[str, float]]:
@@ -85,8 +85,8 @@ def evaluate(system_rows: List[Dict[str, Any]], labels: Dict[str, Dict[str, floa
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description='TRACe adapter – agregaty per polityka')
-    ap.add_argument('--system', required=True, help='JSON wyników systemu (run_quality_eval lub smoke_eval)')
+    ap = argparse.ArgumentParser(description='TRACe adapter - aggregates per policy')
+    ap.add_argument('--system', required=True, help='System results JSON (run_quality_eval or smoke_eval)')
     ap.add_argument('--labels', required=True, help='JSONL etykiet TRACe (id + adherence/completeness/utilization)')
     ap.add_argument('--id-field', default='id')
     ap.add_argument('--adh-field', default='adherence')

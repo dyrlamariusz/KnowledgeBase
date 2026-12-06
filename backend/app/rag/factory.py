@@ -10,7 +10,7 @@ from app.rag.text_rag import TextRAG
 
 
 class RAGPolicyFactory:
-    """Fabryka polityk RAG uwzględniająca konfigurację zapytania."""
+    """Creates RAG policies with the query configuration."""
 
     @staticmethod
     def create_policy(policy_type: str, config: RAGSettings | None = None) -> RAGPolicy:
@@ -24,4 +24,4 @@ class RAGPolicyFactory:
             return HybridRAG(config=config)
         if policy_type == "smart_hybrid":
             return SmartHybridRAG(config=config)
-        raise ValueError(f"Nieznany typ polityki: {policy_type}")
+        raise ValueError(f"Unknown policy type: {policy_type}")

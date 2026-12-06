@@ -109,17 +109,19 @@ const Graph: React.FC = () => {
 
   const getEntityColor = useCallback((type: string): string => {
     const colorMap: Record<string, string> = {
-      Technologia: '#4caf50',
-      Narzędzie: '#2196f3',
-      System: '#ff9800',
-      Dane: '#9c27b0',
-      Proces: '#f44336',
-      Osoba: '#795548',
-      Organizacja: '#607d8b',
-      Miejsce: '#00bcd4',
-      Nieznany: '#9e9e9e',
+      technology: '#4caf50',
+      tool: '#2196f3',
+      system: '#ff9800',
+      data: '#9c27b0',
+      process: '#f44336',
+      person: '#795548',
+      organization: '#607d8b',
+      location: '#00bcd4',
+      date: '#3f51b5',
+      number: '#8bc34a',
+      unknown: '#9e9e9e',
     };
-    return colorMap[type] || '#9e9e9e';
+    return colorMap[(type || '').toLowerCase()] || '#9e9e9e';
   }, []);
 
   const updateGraphData = useCallback((
@@ -128,25 +130,25 @@ const Graph: React.FC = () => {
     entityType: string,
     relationType: string
   ) => {
-    // Filtrowanie encji według typu
+    // Filter entities by type
     const filteredEntities = entityType === 'all'
       ? entitiesData
       : entitiesData.filter(entity => entity.type === entityType);
 
-    // Filtrowanie relacji według typu
+    // Filter relations by type
     const filteredRelations = (relationType === 'all'
       ? relationsData
       : relationsData.filter(relation => relation.type === relationType))
       .filter(relation => relation.weight >= minEdgeWeight);
 
-    // Tworzenie zbioru encji, które są używane w relacjach
+    // Set of entities used in relations
     const usedEntities = new Set<string>();
     filteredRelations.forEach(relation => {
       usedEntities.add(relation.source);
       usedEntities.add(relation.target);
     });
 
-    // Tworzenie węzłów grafu
+    // Build the graph nodes
     const nodes = filteredEntities
       .filter(entity => searchTerm === '' || entity.name.toLowerCase().includes(searchTerm.toLowerCase()))
       .map(entity => ({
@@ -157,7 +159,7 @@ const Graph: React.FC = () => {
         color: getEntityColor(entity.type)
       }));
 
-    // Tworzenie krawędzi grafu
+    // Build the graph edges
     const links = filteredRelations
       .filter(relation => 
         (searchTerm === '' || 
@@ -179,24 +181,24 @@ const Graph: React.FC = () => {
       try {
         setLoading(true);
         
-        // Pobierz dane wizualizacji grafu
+        // Load the graph visualisation data
         const visualizationResponse = await fetch(`${API_URL}/graph/visualization`);
         const visualizationData = await visualizationResponse.json();
         
-        // Pobierz encje
+        // Load entities
         const entitiesResponse = await fetch(`${API_URL}/facts/entities`);
         const entitiesData = await entitiesResponse.json();
         
-        // Pobierz relacje
+        // Load relations
         const relationsResponse = await fetch(`${API_URL}/graph/relations`);
         const relationsData = await relationsResponse.json();
         
-        // Przekształć dane do formatu wymaganego przez ForceGraph2D
+        // Convert the data to the format ForceGraph2D expects
         const nodes = visualizationData.nodes.map((node: any) => ({
           id: node.id.toString(),
           name: node.label,
           type: node.type,
-          val: 5, // domyślny rozmiar węzła
+          val: 5, // default node size
           color: getEntityColor(node.type)
         }));
         
@@ -210,7 +212,7 @@ const Graph: React.FC = () => {
         
         setGraphData({ nodes, links });
         
-        // Przekształć encje do formatu komponentu
+        // Convert entities to the component format
         const transformedEntities = entitiesData.map((entity: any) => ({
           id: entity.id,
           name: entity.name,
@@ -218,9 +220,9 @@ const Graph: React.FC = () => {
           occurrences: entity.occurrences || 1
         }));
         
-        // Przekształć relacje do formatu komponentu
+        // Convert relations to the component format
         const transformedRelations = relationsData.map((relation: any) => {
-          // Znajdź nazwy encji na podstawie ID
+          // Look up entity names by ID
           const sourceEntity = entitiesData.find((e: any) => e.id === relation.source_entity_id);
           const targetEntity = entitiesData.find((e: any) => e.id === relation.target_entity_id);
           
@@ -236,24 +238,24 @@ const Graph: React.FC = () => {
         setEntities(transformedEntities);
         setRelations(transformedRelations);
         
-        // Aktualizuj dane grafu z pobranymi danymi
+        // Update the graph with the loaded data
         updateGraphData(transformedEntities, transformedRelations, 'all', 'all');
         
       } catch (error) {
-        console.error('Błąd podczas pobierania danych grafu:', error);
-        // W przypadku błędu, użyj przykładowych danych jako fallback
+        console.error('Error while loading graph data:', error);
+        // On error, fall back to sample data
         const demoEntities: Entity[] = [
-          { id: 1, name: 'RAG', type: 'Technologia', occurrences: 5 },
-          { id: 2, name: 'TekstRAG', type: 'Technologia', occurrences: 3 },
-          { id: 3, name: 'FaktRAG', type: 'Technologia', occurrences: 2 },
-          { id: 4, name: 'GrafRAG', type: 'Technologia', occurrences: 2 },
-          { id: 5, name: 'modele generatywne', type: 'Narzędzie', occurrences: 1 },
+          { id: 1, name: 'RAG', type: 'Technology', occurrences: 5 },
+          { id: 2, name: 'TextRAG', type: 'Technology', occurrences: 3 },
+          { id: 3, name: 'FactRAG', type: 'Technology', occurrences: 2 },
+          { id: 4, name: 'GraphRAG', type: 'Technology', occurrences: 2 },
+          { id: 5, name: 'generative models', type: 'Tool', occurrences: 1 },
         ];
         
         const demoRelations: Relation[] = [
-          { id: 1, source: 'RAG', target: 'TekstRAG', type: 'ZAWIERA', weight: 0.9 },
-          { id: 2, source: 'RAG', target: 'FaktRAG', type: 'ZAWIERA', weight: 0.8 },
-          { id: 3, source: 'RAG', target: 'GrafRAG', type: 'ZAWIERA', weight: 0.7 },
+          { id: 1, source: 'RAG', target: 'TextRAG', type: 'CONTAINS', weight: 0.9 },
+          { id: 2, source: 'RAG', target: 'FactRAG', type: 'CONTAINS', weight: 0.8 },
+          { id: 3, source: 'RAG', target: 'GraphRAG', type: 'CONTAINS', weight: 0.7 },
         ];
         
         const demoGraphData: GraphData = {
@@ -353,7 +355,7 @@ const Graph: React.FC = () => {
     connectedNodes.add(node.id);
     
     graphData.links.forEach(link => {
-      // Poprawne typowanie dla source i target, które mogą być stringami lub obiektami
+      // Typing for source and target, which can be strings or objects
       const source = link.source as string | { id: string };
       const target = link.target as string | { id: string };
       
@@ -394,16 +396,16 @@ const Graph: React.FC = () => {
   const handleFindPath = async () => {
     if (sourceEntity && targetEntity) {
       try {
-        // Znajdź ID encji na podstawie nazw
+        // Look up entity IDs by name
         const sourceEntityObj = entities.find(e => e.name === sourceEntity);
         const targetEntityObj = entities.find(e => e.name === targetEntity);
         
         if (!sourceEntityObj || !targetEntityObj) {
-          console.error('Nie znaleziono encji');
+          console.error('Entity not found');
           return;
         }
         
-        // Pobierz ścieżki z API
+        // Load paths from the API
         const response = await fetch(
           `${API_URL}/graph/paths?source_id=${sourceEntityObj.id}&target_id=${targetEntityObj.id}&max_depth=3`
         );
@@ -411,7 +413,7 @@ const Graph: React.FC = () => {
         if (response.ok) {
           const data = await response.json();
           
-          // Przekształć dane z API do formatu komponentu
+          // Convert API data to the component format
           const transformedPaths: Path[] = data.paths.map((path: any) => ({
             entities: path.path.filter((item: any) => item.name).map((item: any) => item.name),
             relations: path.path.filter((item: any) => item.relation).map((item: any) => item.relation),
@@ -441,16 +443,16 @@ const Graph: React.FC = () => {
           setHighlightedNodes(pathNodes);
           setHighlightedLinks(pathLinks);
         } else {
-          console.error('Błąd podczas pobierania ścieżek');
+          console.error('Error while loading paths');
         }
       } catch (error) {
-        console.error('Błąd podczas pobierania ścieżek:', error);
+        console.error('Error while loading paths:', error);
         
-        // Fallback do przykładowych danych
+        // Fall back to sample data
         const demoPaths: Path[] = [
           {
             entities: [sourceEntity, 'RAG', targetEntity],
-            relations: ['jest rodzajem', 'jest rodzajem'],
+            relations: ['is a kind of', 'is a kind of'],
             confidence: 0.92
           }
         ];
@@ -479,9 +481,9 @@ const Graph: React.FC = () => {
   };
 
   const handleSavePath = (path: Path) => {
-    // W rzeczywistej implementacji, tutaj byłoby zapisywanie ścieżki do API
-    // Dla demonstracji wyświetlamy komunikat
-    alert(`Ścieżka została zapisana jako uzasadnienie w systemie RAG`);
+    // A full implementation would save the path through the API
+    // For the demo we show a message
+    alert(`The path was saved as a justification in the RAG system`);
     setOpenPathDialog(false);
   };
 
@@ -500,33 +502,33 @@ const Graph: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Błąd podczas przebudowy grafu wiedzy');
+        throw new Error('Error while rebuilding the knowledge graph');
       }
 
       const result = await response.json();
-      setSuccess(`Graf wiedzy został przebudowany. Odbudowano ${result.rebuilt_facts} faktów z ${result.total_facts} dostępnych.`);
+      setSuccess(`Knowledge graph rebuilt. Rebuilt ${result.rebuilt_facts} of ${result.total_facts} facts.`);
       
-      // Odśwież dane grafu po przebudowie
+      // Reload graph data after the rebuild
       const fetchGraphData = async () => {
         try {
-          // Pobierz dane wizualizacji grafu
+          // Load the graph visualisation data
           const visualizationResponse = await fetch(`${API_URL}/graph/visualization`);
           const visualizationData = await visualizationResponse.json();
           
-          // Pobierz encje
+          // Load entities
           const entitiesResponse = await fetch(`${API_URL}/facts/entities`);
           const entitiesData = await entitiesResponse.json();
           
-          // Pobierz relacje
+          // Load relations
           const relationsResponse = await fetch(`${API_URL}/graph/relations`);
           const relationsData = await relationsResponse.json();
           
-          // Przekształć dane do formatu wymaganego przez ForceGraph2D
+          // Convert the data to the format ForceGraph2D expects
           const nodes = visualizationData.nodes.map((node: any) => ({
             id: node.id.toString(),
             name: node.label,
             type: node.type,
-            val: 5, // domyślny rozmiar węzła
+            val: 5, // default node size
             color: getEntityColor(node.type)
           }));
           
@@ -539,7 +541,7 @@ const Graph: React.FC = () => {
           
           setGraphData({ nodes, links });
           
-          // Przekształć encje do formatu komponentu
+          // Convert entities to the component format
           const transformedEntities = entitiesData.map((entity: any) => ({
             id: entity.id,
             name: entity.name,
@@ -547,9 +549,9 @@ const Graph: React.FC = () => {
             occurrences: entity.occurrences || 1
           }));
           
-          // Przekształć relacje do formatu komponentu
+          // Convert relations to the component format
           const transformedRelations = relationsData.map((relation: any) => {
-            // Znajdź nazwy encji na podstawie ID
+            // Look up entity names by ID
             const sourceEntity = entitiesData.find((e: any) => e.id === relation.source_entity_id);
             const targetEntity = entitiesData.find((e: any) => e.id === relation.target_entity_id);
             
@@ -565,17 +567,17 @@ const Graph: React.FC = () => {
           setEntities(transformedEntities);
           setRelations(transformedRelations);
           
-          // Aktualizuj dane grafu z pobranymi danymi
+          // Update the graph with the loaded data
           updateGraphData(transformedEntities, transformedRelations, entityTypeFilter, relationTypeFilter);
           
         } catch (error) {
-          console.error('Błąd podczas odświeżania danych grafu:', error);
+          console.error('Error while reloading graph data:', error);
         }
       };
       
       await fetchGraphData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Wystąpił błąd podczas przebudowy grafu');
+      setError(err instanceof Error ? err.message : 'Something went wrong while rebuilding the graph');
     } finally {
       setRebuildingGraph(false);
     }
@@ -595,7 +597,7 @@ const Graph: React.FC = () => {
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">Graf wiedzy</Typography>
+        <Typography variant="h4">Knowledge graph</Typography>
         <Box display="flex" alignItems="center" gap={2}>
           <Button
             variant="contained"
@@ -604,7 +606,7 @@ const Graph: React.FC = () => {
             onClick={handleRebuildGraph}
             disabled={rebuildingGraph}
           >
-            {rebuildingGraph ? 'Przebudowywanie...' : 'Przebuduj Graf Wiedzy'}
+            {rebuildingGraph ? 'Rebuilding...' : 'Rebuild knowledge graph'}
           </Button>
           <FormControlLabel
             control={
@@ -614,12 +616,12 @@ const Graph: React.FC = () => {
                 color="primary"
               />
             }
-            label="Tryb wyszukiwania ścieżek"
+            label="Path search mode"
           />
         </Box>
       </Box>
 
-      {/* Komunikaty o błędach i sukcesie */}
+      {/* Error and success messages */}
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
           {error}
@@ -637,7 +639,7 @@ const Graph: React.FC = () => {
             <Grid item xs={12} md={pathFindingMode ? 4 : 6}>
               <TextField
                 fullWidth
-                label="Szukaj encji"
+                label="Search entities"
                 variant="outlined"
                 value={searchTerm}
                 onChange={handleSearchChange}
@@ -651,14 +653,14 @@ const Graph: React.FC = () => {
 
             <Grid item xs={12} md={pathFindingMode ? 4 : 3}>
               <FormControl fullWidth variant="outlined">
-                <InputLabel>Typ encji</InputLabel>
+                <InputLabel>Entity type</InputLabel>
                 <Select
                   value={entityTypeFilter}
                   onChange={handleEntityTypeFilterChange}
-                  label="Typ encji"
+                  label="Entity type"
                   disabled={pathFindingMode}
                 >
-                  <MenuItem value="all">Wszystkie</MenuItem>
+                  <MenuItem value="all">All</MenuItem>
                   {entityTypes.map((type) => (
                     <MenuItem key={type} value={type}>{type}</MenuItem>
                   ))}
@@ -667,14 +669,14 @@ const Graph: React.FC = () => {
             </Grid>
             <Grid item xs={12} md={pathFindingMode ? 4 : 3}>
               <FormControl fullWidth variant="outlined">
-                <InputLabel>Typ relacji</InputLabel>
+                <InputLabel>Relation type</InputLabel>
                 <Select
                   value={relationTypeFilter}
                   onChange={handleRelationTypeFilterChange}
-                  label="Typ relacji"
+                  label="Relation type"
                   disabled={pathFindingMode}
                 >
-                  <MenuItem value="all">Wszystkie</MenuItem>
+                  <MenuItem value="all">All</MenuItem>
                   {relationTypes.map((type) => (
                     <MenuItem key={type} value={type}>{type}</MenuItem>
                   ))}
@@ -693,7 +695,7 @@ const Graph: React.FC = () => {
                     renderInput={(params) => (
                       <TextField
                         {...params}
-                        label="Encja źródłowa"
+                        label="Source entity"
                         variant="outlined"
                         fullWidth
                       />
@@ -710,7 +712,7 @@ const Graph: React.FC = () => {
                     renderInput={(params) => (
                       <TextField
                         {...params}
-                        label="Encja docelowa"
+                        label="Target entity"
                         variant="outlined"
                         fullWidth
                       />
@@ -725,7 +727,7 @@ const Graph: React.FC = () => {
                     onClick={handleFindPath}
                     disabled={!sourceEntity || !targetEntity}
                   >
-                    Znajdź ścieżkę
+                    Find path
                   </Button>
                 </Grid>
               </>
@@ -749,7 +751,7 @@ const Graph: React.FC = () => {
               boxShadow={1}
               minWidth="200px"
             >
-              <Typography variant="subtitle2" gutterBottom>Rozmiar węzłów</Typography>
+              <Typography variant="subtitle2" gutterBottom>Node size</Typography>
               <Slider
                 value={nodeSize}
                 min={1}
@@ -760,7 +762,7 @@ const Graph: React.FC = () => {
                 size="small"
                 sx={{ mb: 2 }}
               />
-              <Typography variant="subtitle2" gutterBottom>Minimalna waga krawędzi</Typography>
+              <Typography variant="subtitle2" gutterBottom>Minimum edge weight</Typography>
               <Slider
                 value={minEdgeWeight}
                 min={0}
@@ -779,7 +781,7 @@ const Graph: React.FC = () => {
                     size="small"
                   />
                 }
-                label="Pokaż etykiety"
+                label="Show labels"
               />
               <Box mt={1}>
                 <Button size="small" variant="outlined" onClick={async () => {
@@ -791,7 +793,7 @@ const Graph: React.FC = () => {
                   } catch (e) {
                     // noop
                   }
-                }}>Raport spójności</Button>
+                }}>Consistency report</Button>
               </Box>
             </Box>
             
@@ -816,7 +818,7 @@ const Graph: React.FC = () => {
               </IconButton>
             </Box>
             
-            {/* Kontrolki grafu przeniesione do górnego panelu */}
+            {/* Graph controls moved to the top panel */}
             
             {selectedEntity && (
               <Box
@@ -832,13 +834,13 @@ const Graph: React.FC = () => {
               >
                 <Typography variant="subtitle1">{selectedEntity}</Typography>
                 <Typography variant="body2" color="textSecondary">
-                  Typ: {entities.find(e => e.name === selectedEntity)?.type || 'Nieznany'}
+                  Type: {entities.find(e => e.name === selectedEntity)?.type || 'Unknown'}
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
-                  Wystąpienia: {entities.find(e => e.name === selectedEntity)?.occurrences || 0}
+                  Occurrences: {entities.find(e => e.name === selectedEntity)?.occurrences || 0}
                 </Typography>
                 <Typography variant="body2" mt={1}>
-                  Powiązane encje:
+                  Related entities:
                 </Typography>
                 <Box mt={0.5}>
                   {Array.from(highlightedNodes)
@@ -866,14 +868,14 @@ const Graph: React.FC = () => {
               }}
               nodeVal={(node: any) => node.val * nodeSize}
               linkWidth={(link: any) => {
-                // Obsługa różnych formatów linków (string lub obiekt)
+                // Handle both link formats (string or object)
                 const sourceId = typeof link.source === 'object' ? link.source.id : link.source;
                 const targetId = typeof link.target === 'object' ? link.target.id : link.target;
                 const linkId = `${sourceId}-${targetId}-${link.type}`;
                 return highlightedLinks.size > 0 && highlightedLinks.has(linkId) ? 3 : 1;
               }}
               linkColor={(link: any) => {
-                // Obsługa różnych formatów linków (string lub obiekt)
+                // Handle both link formats (string or object)
                 const sourceId = typeof link.source === 'object' ? link.source.id : link.source;
                 const targetId = typeof link.target === 'object' ? link.target.id : link.target;
                 const linkId = `${sourceId}-${targetId}-${link.type}`;
@@ -907,24 +909,24 @@ const Graph: React.FC = () => {
         ) : (
           <Box display="flex" justifyContent="center" alignItems="center" height="100%">
             <Typography variant="body1" color="textSecondary">
-              Brak danych do wyświetlenia. Zmień kryteria filtrowania.
+              No data to show. Change the filters.
             </Typography>
           </Box>
         )}
       </Paper>
 
       <Dialog open={openPathDialog} onClose={() => setOpenPathDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Znalezione ścieżki między encjami</DialogTitle>
+        <DialogTitle>Paths found between entities</DialogTitle>
         <DialogContent>
           <Typography variant="subtitle1" gutterBottom>
-            Ścieżki z <Chip label={sourceEntity} size="small" /> do <Chip label={targetEntity} size="small" />
+            Paths from <Chip label={sourceEntity} size="small" /> to <Chip label={targetEntity} size="small" />
           </Typography>
           
           {paths.map((path, index) => (
             <Card key={index} sx={{ mb: 2, border: '1px solid #e0e0e0' }}>
               <CardContent>
                 <Typography variant="subtitle2" gutterBottom>
-                  Ścieżka {index + 1} (Pewność: {path.confidence.toFixed(2)})
+                  Path {index + 1} (Confidence: {path.confidence.toFixed(2)})
                 </Typography>
                 
                 <Box display="flex" alignItems="center" flexWrap="wrap" mb={1}>
@@ -954,7 +956,7 @@ const Graph: React.FC = () => {
                     size="small"
                     onClick={() => handleHighlightPath(path)}
                   >
-                    Pokaż na grafie
+                    Show on graph
                   </Button>
                   <Button
                     startIcon={<SaveIcon />}
@@ -963,7 +965,7 @@ const Graph: React.FC = () => {
                     onClick={() => handleSavePath(path)}
                     sx={{ ml: 1 }}
                   >
-                    Zapisz jako uzasadnienie
+                    Save as justification
                   </Button>
                 </Box>
               </CardContent>
@@ -971,15 +973,15 @@ const Graph: React.FC = () => {
           ))}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenPathDialog(false)}>Zamknij</Button>
+          <Button onClick={() => setOpenPathDialog(false)}>Close</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={evidenceOpen} onClose={() => setEvidenceOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Dowody dla relacji</DialogTitle>
+        <DialogTitle>Evidence for the relation</DialogTitle>
         <DialogContent>
           {evidenceItems.length === 0 ? (
-            <Typography variant="body2">Brak powiązanych faktów.</Typography>
+            <Typography variant="body2">No related facts.</Typography>
           ) : (
             evidenceItems.map((ev, idx) => (
               <Card key={ev.id || idx} sx={{ mb: 1 }}>
@@ -992,7 +994,7 @@ const Graph: React.FC = () => {
                         variant="outlined"
                         onClick={() => handleOpenEvidenceFragment(ev.source_fragment_id!)}
                       >
-                        Zobacz fragment źródłowy
+                        View source fragment
                       </Button>
                     </Box>
                   )}
@@ -1002,31 +1004,31 @@ const Graph: React.FC = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setEvidenceOpen(false)}>Zamknij</Button>
+          <Button onClick={() => setEvidenceOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={consistencyOpen} onClose={() => setConsistencyOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Raport spójności grafu</DialogTitle>
+        <DialogTitle>Graph consistency report</DialogTitle>
         <DialogContent>
           {!consistencyReport ? (
-            <Typography variant="body2">Ładowanie…</Typography>
+            <Typography variant="body2">Loading…</Typography>
           ) : (
             <Box>
               <Typography variant="body2" gutterBottom>
-                Osierocone węzły: {consistencyReport.summary?.orphan_entities_count ?? 0}
+                Orphan nodes: {consistencyReport.summary?.orphan_entities_count ?? 0}
               </Typography>
               <Typography variant="body2" gutterBottom>
-                Krawędzie bez dowodów: {consistencyReport.summary?.edges_without_evidence_count ?? 0}
+                Edges without evidence: {consistencyReport.summary?.edges_without_evidence_count ?? 0}
               </Typography>
               <Typography variant="body2" gutterBottom>
-                Encje bez typu/Unknown: {consistencyReport.summary?.entities_with_type_issues_count ?? 0}
+                Entities without a type/Unknown: {consistencyReport.summary?.entities_with_type_issues_count ?? 0}
               </Typography>
               {Array.isArray(consistencyReport.orphans) && consistencyReport.orphans.length > 0 && (
                 <Box mt={2}>
-                  <Typography variant="subtitle2">Przykładowe osierocone encje</Typography>
+                  <Typography variant="subtitle2">Sample orphan entities</Typography>
                   {consistencyReport.orphans.slice(0, 10).map((o: any) => (
-                    <Chip key={o.id} label={`${o.name} (${o.type || 'Nieznany'})`} size="small" sx={{ mr: 0.5, mb: 0.5 }} />
+                    <Chip key={o.id} label={`${o.name} (${o.type || 'Unknown'})`} size="small" sx={{ mr: 0.5, mb: 0.5 }} />
                   ))}
                 </Box>
               )}
@@ -1034,7 +1036,7 @@ const Graph: React.FC = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConsistencyOpen(false)}>Zamknij</Button>
+          <Button onClick={() => setConsistencyOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
     </Box>
@@ -1043,7 +1045,7 @@ const Graph: React.FC = () => {
 
 export default Graph;
 
-// Dodajemy brakującą ikonę
+// Missing icon
 function ArrowForwardIcon({ fontSize }: { fontSize: 'small' | 'medium' | 'large' | 'inherit' }) {
   return (
     <svg

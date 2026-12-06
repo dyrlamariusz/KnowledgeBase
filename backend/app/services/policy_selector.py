@@ -5,9 +5,9 @@ from typing import Dict, List, Tuple
 
 from app.core.config import settings
 
-try:  # Import opcjonalny – tylko jeśli dostępny model ML
+try:  # Optional import - only when the ML model can be used
     from app.services.policy_router_ml import MLPolicyRouter
-except Exception:  # pragma: no cover - pozwala na fallback w środowiskach bez joblib
+except Exception:  # pragma: no cover - fallback where joblib is missing
     MLPolicyRouter = None  # type: ignore
 
 
@@ -29,7 +29,7 @@ DEFAULT_POLICY_ORDER = [
 ]
 
 class PolicySelector:
-    """Serwis do automatycznego wyboru polityki RAG na podstawie analizy zapytania"""
+    """Picks a RAG policy automatically by analysing the query."""
     
     def __init__(self):
         self.mode = (settings.POLICY_ROUTER_MODE or "heuristic").lower().strip()
@@ -39,122 +39,120 @@ class PolicySelector:
             if model_path:
                 try:
                     self._ml_router = MLPolicyRouter(model_path)
-                    logger.info("PolicySelector: używam modelu ML (%s)", model_path)
+                    logger.info("PolicySelector: using ML model (%s)", model_path)
                 except Exception as exc:  # pragma: no cover - fallback
-                    logger.warning("PolicySelector: nie udało się załadować modelu ML (%s) – używam heurystyk.", exc)
+                    logger.warning("PolicySelector: could not load the ML model (%s) - using heuristics.", exc)
                     self.mode = "heuristic"
             else:
-                logger.warning("PolicySelector: POLICY_ROUTER_MODEL_PATH nie ustawiono – używam heurystyk")
+                logger.warning("PolicySelector: POLICY_ROUTER_MODEL_PATH not set - using heuristics")
                 self.mode = "heuristic"
         elif self.mode == "ml" and MLPolicyRouter is None:
-            logger.warning("PolicySelector: brak obsługi joblib – tryb ML niedostępny, używam heurystyk")
+            logger.warning("PolicySelector: joblib not available - ML mode disabled, using heuristics")
             self.mode = "heuristic"
 
-        # Słowa kluczowe dla różnych typów zapytań
+        # Keywords that hint at each type of question
         self.fact_keywords = [
-            # Pytania o fakty
-            "co to jest", "czym jest", "kim jest", "gdzie", "kiedy", "ile", "jak dużo",
-            "definicja", "znaczenie", "data", "rok", "liczba", "wartość", "procent",
-            "statystyka", "fakt", "prawda", "czy prawda", "czy to prawda",
-            
-            # Pytania o konkretne informacje
-            "jaka jest", "jaki jest", "jakie są", "które", "który", "która",
-            "nazwa", "tytuł", "autor", "twórca", "założyciel", "prezes", "dyrektor",
-            "stolica", "powierzchnia", "populacja", "mieszkańcy", "ludność",
-            
-            # Pytania weryfikacyjne
-            "czy", "prawda czy fałsz", "tak czy nie", "potwierdź", "sprawdź"
+            # Factoid questions
+            "what is", "who is", "who was", "where", "when", "how many", "how much",
+            "definition", "meaning", "date", "year", "number", "value", "percent",
+            "statistic", "fact", "true", "is it true",
+
+            # Questions about specific information
+            "which", "name", "title", "author", "creator", "founder", "president", "director",
+            "capital", "area", "population", "inhabitants",
+
+            # Verification questions
+            "did", "was it", "true or false", "yes or no", "confirm", "verify"
         ]
-        
+
         self.graph_keywords = [
-            # Pytania o relacje
-            "związek", "relacja", "powiązanie", "połączenie", "zależność",
-            "wpływ", "oddziaływanie", "skutek", "przyczyna", "konsekwencja",
-            "między", "pomiędzy", "a", "oraz", "i", "razem z", "w kontekście",
-            
-            # Pytania o struktury i hierarchie
-            "struktura", "organizacja", "hierarchia", "podział", "klasyfikacja",
-            "kategoria", "typ", "rodzaj", "grupa", "klasa", "zespół",
-            
-            # Pytania porównawcze
-            "porównaj", "różnica", "podobieństwo", "kontrast", "zestawienie",
-            "lepszy", "gorszy", "większy", "mniejszy", "szybszy", "wolniejszy",
-            
-            # Pytania o ścieżki i połączenia
-            "jak dojść", "droga", "ścieżka", "połączenie", "link", "most",
-            "jak się łączy", "jak wpływa", "jak oddziałuje"
+            # Relationship questions
+            "relationship", "relation", "connection", "connected", "link", "dependency",
+            "influence", "impact", "effect", "cause", "consequence",
+            "between", "together with", "in the context of",
+
+            # Structures and hierarchies
+            "structure", "organization", "hierarchy", "division", "classification",
+            "category", "type", "kind", "group", "class", "team",
+
+            # Comparisons
+            "compare", "difference", "similarity", "contrast", "versus", "vs",
+            "better", "worse", "bigger", "smaller", "faster", "slower",
+
+            # Paths and links
+            "path", "how is it connected", "how does it affect", "how are they related"
         ]
-        
+
         self.text_keywords = [
-            # Pytania opisowe
-            "opisz", "wyjaśnij", "przedstaw", "scharakteryzuj", "omów",
-            "jak działa", "jak funkcjonuje", "jak przebiega", "mechanizm",
-            "proces", "procedura", "sposób", "metoda", "technika",
-            
-            # Pytania o kontekst
-            "kontekst", "tło", "historia", "rozwój", "ewolucja", "geneza",
-            "pochodzenie", "źródło", "podstawa", "fundament",
-            
-            # Pytania otwarte
-            "dlaczego", "po co", "w jakim celu", "cel", "powód", "motyw",
-            "znaczenie", "rola", "funkcja", "zadanie", "misja"
+            # Descriptive questions
+            "describe", "explain", "outline", "characterize", "discuss",
+            "how does", "how it works", "mechanism",
+            "process", "procedure", "method", "technique",
+
+            # Context questions
+            "context", "background", "history", "development", "evolution", "origin",
+            "source", "basis",
+
+            # Open questions
+            "why", "what for", "purpose", "reason", "motive",
+            "significance", "role", "function"
         ]
-    
+
     def analyze_query(self, query: str) -> Dict[str, float]:
-        """Analizuje zapytanie i zwraca prawdopodobieństwa dla każdej polityki."""
+        """Analyses the query and returns a probability for each policy."""
         if self._ml_router is not None:
             try:
                 ml_scores = self._ml_router.predict_proba(query)
                 normalized = self._normalize_scores(ml_scores)
                 if normalized:
                     return normalized
-            except Exception as exc:  # pragma: no cover - fallback bezpieczeństwa
-                logger.warning("PolicySelector: błąd predykcji ML (%s) – używam heurystyk", exc)
+            except Exception as exc:  # pragma: no cover - safety fallback
+                logger.warning("PolicySelector: ML prediction failed (%s) - using heuristics", exc)
 
         query_lower = query.lower()
         
-        # Inicjalizacja wyników
+        # Initial scores
         scores = {
             PolicyType.TEXT.value: 0.0,
             PolicyType.FACTS.value: 0.0,
             PolicyType.GRAPH.value: 0.0
         }
         
-        # Analiza słów kluczowych
+        # Keyword analysis
         fact_score = self._calculate_keyword_score(query_lower, self.fact_keywords)
         graph_score = self._calculate_keyword_score(query_lower, self.graph_keywords)
         text_score = self._calculate_keyword_score(query_lower, self.text_keywords)
         
-        # Analiza struktury pytania
+        # Question structure analysis
         structure_scores = self._analyze_question_structure(query_lower)
         
-        # Kombinacja wyników
+        # Combine the scores
         scores[PolicyType.FACTS.value] = fact_score * 0.7 + structure_scores['facts'] * 0.3
         scores[PolicyType.GRAPH.value] = graph_score * 0.7 + structure_scores['graph'] * 0.3
         scores[PolicyType.TEXT.value] = text_score * 0.7 + structure_scores['text'] * 0.3
         
-        # Normalizacja wyników
+        # Normalise
         total_score = sum(scores.values())
         if total_score > 0:
             for policy in scores:
                 scores[policy] = scores[policy] / total_score
         else:
-            # Domyślnie TekstRAG jeśli nie ma jasnych wskaźników
+            # Default to TextRAG when there is no clear signal
             scores[PolicyType.TEXT.value] = 1.0
         
         return scores
     
     def _calculate_keyword_score(self, query: str, keywords: List[str]) -> float:
-        """Oblicza wynik na podstawie występowania słów kluczowych"""
+        """Scores a query by the keywords it contains."""
         score = 0.0
         query_words = query.split()
         
         for keyword in keywords:
             if keyword in query:
-                # Bonus za dokładne dopasowanie frazy
+                # Bonus for an exact phrase match
                 score += 2.0
             else:
-                # Sprawdź czy słowa z frazy występują w zapytaniu
+                # Partial credit for individual words of the phrase
                 keyword_words = keyword.split()
                 matches = sum(1 for word in keyword_words if word in query_words)
                 if matches > 0:
@@ -163,30 +161,30 @@ class PolicySelector:
         return score
     
     def _analyze_question_structure(self, query: str) -> Dict[str, float]:
-        """Analizuje strukturę pytania"""
+        """Scores the grammatical shape of the question."""
         scores = {'facts': 0.0, 'graph': 0.0, 'text': 0.0}
         
-        # Pytania zamknięte (tak/nie) -> FaktRAG
-        if re.search(r'\bczy\b.*\?', query) or query.startswith('czy '):
+        # Closed (yes/no) questions -> FactRAG
+        if re.match(r'^(is|are|was|were|did|does|do|has|have|can)\b', query):
             scores['facts'] += 1.0
         
-        # Pytania o konkretne wartości -> FaktRAG
-        if re.search(r'\b(ile|jak dużo|jak długo|jak wysoko)\b', query):
+        # Questions about specific values -> FactRAG
+        if re.search(r'\b(how many|how much|how long|how high|when|who)\b', query):
             scores['facts'] += 1.0
         
-        # Pytania z "między", "a" -> GrafRAG
-        if re.search(r'\b(między|pomiędzy).*\ba\b', query):
+        # "between X and Y" -> GraphRAG
+        if re.search(r'\bbetween\b.*\band\b', query):
             scores['graph'] += 1.5
         
-        # Pytania porównawcze -> GrafRAG
-        if re.search(r'\b(porównaj|różnica|podobieństwo)\b', query):
+        # Comparisons -> GraphRAG
+        if re.search(r'\b(compare|difference|similarity|related)\b', query):
             scores['graph'] += 1.0
         
-        # Pytania opisowe -> TekstRAG
-        if re.search(r'\b(opisz|wyjaśnij|jak działa|dlaczego)\b', query):
+        # Descriptive questions -> TextRAG
+        if re.search(r'\b(describe|explain|how does|why)\b', query):
             scores['text'] += 1.0
         
-        # Długie pytania -> TekstRAG
+        # Long questions -> TextRAG
         if len(query.split()) > 10:
             scores['text'] += 0.5
         
@@ -194,22 +192,22 @@ class PolicySelector:
     
     def select_policy(self, query: str, confidence_threshold: float = 0.6) -> Tuple[str, float, Dict[str, float]]:
         """
-        Wybiera najlepszą politykę dla zapytania
-        
+        Picks the best policy for the query.
+
         Args:
-            query: Zapytanie użytkownika
-            confidence_threshold: Próg pewności dla automatycznego wyboru
-            
+            query: The user's question
+            confidence_threshold: Minimum confidence for the automatic choice
+
         Returns:
-            Tuple zawierający (wybraną_politykę, pewność, wszystkie_wyniki)
+            (selected_policy, confidence, all_scores)
         """
         scores = self.analyze_query(query)
         
-        # Znajdź politykę z najwyższym wynikiem
+        # Highest-scoring policy
         best_policy = max(scores.keys(), key=lambda k: scores[k])
         confidence = scores.get(best_policy, 0.0)
         
-        # Jeśli pewność jest niska, domyślnie wybierz TekstRAG
+        # Fall back to TextRAG when confidence is low
         if confidence < confidence_threshold:
             fallback = PolicyType.TEXT.value
             confidence = scores.get(fallback, confidence)
@@ -218,45 +216,45 @@ class PolicySelector:
         return best_policy, confidence, scores
     
     def get_policy_explanation(self, selected_policy: str, confidence: float, all_scores: Dict[str, float]) -> str:
-        """Generuje wyjaśnienie wyboru polityki"""
+        """Explains the policy choice in one sentence."""
         
         policy_names = {
-            "text": "TekstRAG",
-            "facts": "FaktRAG", 
-            "graph": "GrafRAG",
-            "hybrid": "HybrydRAG",
+            "text": "TextRAG",
+            "facts": "FactRAG",
+            "graph": "GraphRAG",
+            "hybrid": "HybridRAG",
         }
         
         selected_name = policy_names.get(selected_policy, selected_policy)
         
         if confidence >= 0.8:
-            confidence_desc = "bardzo wysoką"
+            confidence_desc = "very high"
         elif confidence >= 0.6:
-            confidence_desc = "wysoką"
+            confidence_desc = "high"
         elif confidence >= 0.4:
-            confidence_desc = "średnią"
+            confidence_desc = "medium"
         else:
-            confidence_desc = "niską"
+            confidence_desc = "low"
             
-        # Znajdź drugą najlepszą politykę
+        # Runner-up policy
         sorted_scores = sorted(all_scores.items(), key=lambda x: x[1], reverse=True)
         second_best = sorted_scores[1] if len(sorted_scores) > 1 else None
         
-        explanation = f"Wybrano {selected_name} z {confidence_desc} pewnością ({confidence:.1%})."
+        explanation = f"Selected {selected_name} with {confidence_desc} confidence ({confidence:.1%})."
         
         if second_best and confidence - second_best[1] < 0.2:
             second_name = policy_names.get(second_best[0], second_best[0])
-            explanation += f" {second_name} była bliska alternatywą ({second_best[1]:.1%})."
+            explanation += f" {second_name} was a close alternative ({second_best[1]:.1%})."
         
         return explanation
 
     def _normalize_scores(self, scores: Dict[str, float]) -> Dict[str, float]:
-        # Uzupełnij brakujące polityki zerem i znormalizuj do sumy 1.
+        # Fill in missing policies with zero and normalise to a sum of 1.
         normalized: Dict[str, float] = {}
         for policy in DEFAULT_POLICY_ORDER:
             if policy in scores:
                 normalized[policy] = float(scores[policy])
-        # Dodaj nieznane polityki
+        # Keep unknown policies
         for policy, value in scores.items():
             if policy not in normalized:
                 normalized[policy] = float(value)

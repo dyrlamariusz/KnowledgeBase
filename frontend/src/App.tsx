@@ -3,11 +3,11 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
-// Komponenty układu
+// Layout components
 import Layout from './components/Layout';
 
-// Strony
-import PanelAdministratora from './pages/Dashboard';
+// Pages
+import Dashboard from './pages/Dashboard';
 import Documents from './pages/Articles';
 import ArticleDetail from './pages/ArticleDetail';
 import Facts from './pages/Facts';
@@ -20,7 +20,7 @@ import SystemSettings from './pages/SystemSettings';
 import RAGSettings from './pages/RAGSettings';
 import Benchmarks from './pages/Benchmarks';
 
-// Motyw aplikacji
+// Application theme
 const theme = createTheme({
   palette: {
     primary: {
@@ -82,9 +82,9 @@ const App: React.FC = () => {
       <CssBaseline />
       <Router>
         <Routes>
-          {/* Główne trasy aplikacji */}
-          <Route path="/" element={<Layout><PanelAdministratora /></Layout>} />
-          <Route path="/panel-administratora" element={<Layout><PanelAdministratora /></Layout>} />
+          {/* Main application routes */}
+          <Route path="/" element={<Layout><Dashboard /></Layout>} />
+          <Route path="/dashboard" element={<Layout><Dashboard /></Layout>} />
           <Route path="/articles" element={<Layout><Documents /></Layout>} />
           <Route path="/articles/:id" element={<Layout><ArticleDetail /></Layout>} />
           <Route path="/facts" element={<Layout><Facts /></Layout>} />

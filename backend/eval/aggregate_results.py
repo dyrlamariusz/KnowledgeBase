@@ -2,16 +2,16 @@
 """
 Aggregate results from smoke/operational, retrieval and quality evaluations.
 
-Wejście (domyślnie):
+Input (default):
  - eval/smoke_results.json (z backend/eval/smoke_eval.py)
  - eval/retrieval_scores.json (z backend/eval/run_retrieval_eval.py)
  - eval/quality_scores.json (z backend/eval/run_quality_eval.py)
 
-Wyjście:
- - eval/aggregate_summary.json – agregaty per polityka
- - eval/aggregate_summary.csv – skrócona tabela per polityka
+Output:
+ - eval/aggregate_summary.json - aggregates per policy
+ - eval/aggregate_summary.csv - short table per policy
 
-Przykład uruchomienia:
+Example:
   python backend/eval/aggregate_results.py \
     --smoke eval/smoke_results.json \
     --retrieval eval/retrieval_scores.json \
@@ -85,7 +85,7 @@ def aggregate_smoke(smoke_rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, flo
 
 
 def aggregate_retrieval(ret_rows: List[Dict[str, Any]]) -> Dict[str, float]:
-    # run_retrieval_eval.py zwraca metryki per qid. Tu liczymy średnią dla całego zbioru.
+    # run_retrieval_eval.py returns metrics per qid. Here we average over the whole set.
     ndcg = [float(r.get('ndcg@k', 0.0)) for r in ret_rows or []]
     rec = [float(r.get('recall@k', 0.0)) for r in ret_rows or []]
     mrr = [float(r.get('mrr@k', 0.0)) for r in ret_rows or []]
@@ -157,7 +157,7 @@ def main() -> None:
     with open(args.out_json, 'w', encoding='utf-8') as f:
         json.dump(merged, f, ensure_ascii=False, indent=2)
 
-    # CSV z najważniejszymi polami per polityka
+    # CSV with the key fields per policy
     fields = [
         'policy',
         'search_time_p50', 'search_time_p95', 'total_time_p50', 'total_time_p95',

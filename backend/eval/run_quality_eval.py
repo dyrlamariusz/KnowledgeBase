@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-Ocena jakości odpowiedzi (faithfulness, answer_relevance, context_precision/recall).
+Answer quality evaluation (faithfulness, answer_relevance, context_precision/recall).
 
-Skrypt próbuje użyć biblioteki RAGAS, jeśli jest dostępna i poprawnie
-skonfigurowany jest dostawca LLM (np. OpenAI). W przeciwnym razie stosuje
-proste proxy oparte na pokryciu słów kluczowych i dopasowaniach fragmentów.
+The script uses the RAGAS library when it is available and correctly
+an LLM provider (e.g. OpenAI) is configured. Otherwise it uses
+simple proxies based on keyword coverage and fragment matches.
 
-Wejście:
- - queries: TSV (id\tquestion) lub JSONL ([{"id","question"}])
- - policies: list[a] polityk do uruchomienia (text|facts|graph|hybrid)
+Input:
+ - queries: TSV (id\tquestion) or JSONL ([{"id","question"}])
+ - policies: list of policies to run (text|facts|graph|hybrid)
  - limit: top‑k
 
-Wyjście:
- - JSON z per‑zapytanie metrykami i agregatami per politykę
+Output:
+ - JSON with per-query metrics and per-policy aggregates
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def load_queries(path: str) -> List[Tuple[str, str]]:
 
 
 def _simple_faithfulness(answer: str, contexts: List[str]) -> float:
-    """Proxy zgodności: pokrycie lematycznych słów kluczowych odpowiedzi w kontekście."""
+    """Faithfulness proxy: coverage of the answer's keywords in the context."""
     import re
     tokens = {t for t in re.findall(r"\w+", answer.lower()) if len(t) > 3}
     if not tokens:
@@ -96,9 +96,9 @@ def _extract_context_strings(policy: str, context: Dict[str, Any]) -> List[str]:
 
 
 def try_ragas_eval(samples: List[Dict[str, Any]]) -> List[Dict[str, float]]:
-    """Próba uruchomienia RAGAS; w razie braku – zwrot pustych metryk."""
+    """Tries to run RAGAS; returns empty metrics if it is missing."""
     try:
-        # Lazy import, aby nie wywracać skryptu, jeśli ragas nie jest zainstalowany
+        # Lazy import so the script still runs without ragas installed
         from ragas.metrics import faithfulness, answer_relevance, context_precision, context_recall  # type: ignore
         from ragas import evaluate  # type: ignore
         import pandas as pd  # type: ignore
@@ -109,7 +109,7 @@ def try_ragas_eval(samples: List[Dict[str, Any]]) -> List[Dict[str, float]]:
                 'question': s['question'],
                 'answer': s['answer'],
                 'contexts': s['contexts'],
-                # 'ground_truths': s.get('ground_truths', [])  # opcjonalne
+                # 'ground_truths': s.get('ground_truths', [])  # optional
             })
         df = pd.DataFrame(rows)
         result = evaluate(df, metrics=[faithfulness, answer_relevance, context_precision, context_recall])
@@ -124,7 +124,7 @@ def try_ragas_eval(samples: List[Dict[str, Any]]) -> List[Dict[str, float]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description='Quality eval (RAGAS if available, else proxy)')
-    ap.add_argument('--queries', required=True, help='Plik zapytań (TSV id\tquestion lub JSONL)')
+    ap.add_argument('--queries', required=True, help='Queries file (TSV id\tquestion or JSONL)')
     ap.add_argument('--policies', nargs='*', default=['text', 'facts', 'graph', 'hybrid'])
     ap.add_argument('--limit', type=int, default=5)
     ap.add_argument('--out', default='eval/quality_scores.json')

@@ -20,18 +20,18 @@ async def get_facts(
     entity_id: Optional[int] = None,
     service: FactService = Depends(get_fact_service)
 ):
-    """Pobierz listę faktów z opcjonalnym filtrowaniem"""
+    """Lists facts with optional filters"""
     return service.get_facts(skip=skip, limit=limit, article_id=article_id)
 
 @router.post("/facts", response_model=Fact)
 async def create_fact(
     content: str,
     source_fragment_id: int,
-    status: str = "oczekujący",
+    status: str = "pending",
     entity_ids: List[int] = [],
     service: FactService = Depends(get_fact_service)
 ):
-    """Dodaj nowy fakt"""
+    """Adds a fact"""
     fact_data = {
         "content": content,
         "source_fragment_id": source_fragment_id,
@@ -42,10 +42,10 @@ async def create_fact(
 
 @router.get("/facts/{fact_id}", response_model=Fact)
 async def get_fact(fact_id: int, service: FactService = Depends(get_fact_service)):
-    """Pobierz szczegóły faktu"""
+    """Returns fact details"""
     fact = service.get_fact(fact_id=fact_id)
     if not fact:
-        raise HTTPException(status_code=404, detail="Fakt nie znaleziony")
+        raise HTTPException(status_code=404, detail="Fact not found")
     return fact
 
 @router.put("/facts/{fact_id}", response_model=Fact)
@@ -56,21 +56,21 @@ async def update_fact(
     entity_ids: List[int] = [],
     service: FactService = Depends(get_fact_service)
 ):
-    """Aktualizuj fakt"""
+    """Updates a fact"""
     fact = service.update_fact(fact_id=fact_id, content=content, status=status, entity_ids=entity_ids)
     if not fact:
-        raise HTTPException(status_code=404, detail="Fakt nie znaleziony")
+        raise HTTPException(status_code=404, detail="Fact not found")
     return fact
 
 @router.delete("/facts/{fact_id}")
 async def delete_fact(fact_id: int, service: FactService = Depends(get_fact_service)):
-    """Usuń fakt"""
+    """Deletes a fact"""
     success = service.delete_fact(fact_id=fact_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Fakt nie znaleziony")
-    return {"message": "Fakt usunięty"}
+        raise HTTPException(status_code=404, detail="Fact not found")
+    return {"message": "Fact deleted"}
 
-# Endpointy dla encji
+# Entity endpoints
 @router.get("/entities", response_model=List[Entity])
 async def get_entities(
     skip: int = 0, 
@@ -78,7 +78,7 @@ async def get_entities(
     name: Optional[str] = None,
     service: FactService = Depends(get_fact_service)
 ):
-    """Pobierz listę encji z opcjonalnym filtrowaniem"""
+    """Lists entities with optional filters"""
     return service.get_entities(skip=skip, limit=limit)
 
 @router.post("/entities", response_model=Entity)
@@ -88,7 +88,7 @@ async def create_entity(
     type: Optional[str] = None,
     service: FactService = Depends(get_fact_service)
 ):
-    """Dodaj nową encję"""
+    """Adds an entity"""
     entity_data = {
         "name": name,
         "aliases": aliases,
@@ -98,10 +98,10 @@ async def create_entity(
 
 @router.get("/entities/{entity_id}", response_model=Entity)
 async def get_entity(entity_id: int, service: FactService = Depends(get_fact_service)):
-    """Pobierz szczegóły encji"""
+    """Returns entity details"""
     entity = service.get_entity(entity_id=entity_id)
     if not entity:
-        raise HTTPException(status_code=404, detail="Encja nie znaleziona")
+        raise HTTPException(status_code=404, detail="Entity not found")
     return entity
 
 @router.put("/entities/{entity_id}", response_model=Entity)
@@ -112,19 +112,19 @@ async def update_entity(
     type: Optional[str] = None,
     service: FactService = Depends(get_fact_service)
 ):
-    """Aktualizuj encję"""
+    """Updates an entity"""
     entity = service.update_entity(entity_id=entity_id, name=name, aliases=aliases, type=type)
     if not entity:
-        raise HTTPException(status_code=404, detail="Encja nie znaleziona")
+        raise HTTPException(status_code=404, detail="Entity not found")
     return entity
 
 @router.delete("/entities/{entity_id}")
 async def delete_entity(entity_id: int, service: FactService = Depends(get_fact_service)):
-    """Usuń encję"""
+    """Deletes an entity"""
     success = service.delete_entity(entity_id=entity_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Encja nie znaleziona")
-    return {"message": "Encja usunięta"}
+        raise HTTPException(status_code=404, detail="Entity not found")
+    return {"message": "Entity deleted"}
 
 @router.post("/entities/merge")
 async def merge_entities(
@@ -132,19 +132,19 @@ async def merge_entities(
     target_entity_id: int,
     service: FactService = Depends(get_fact_service)
 ):
-    """Połącz dwie encje"""
+    """Merges two entities"""
     success = service.merge_entities(source_entity_id=source_entity_id, target_entity_id=target_entity_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Jedna z encji nie znaleziona")
-    return {"message": "Encje połączone"}
+        raise HTTPException(status_code=404, detail="One of the entities was not found")
+    return {"message": "Entities merged"}
 
 @router.post("/extract-facts")
 async def extract_facts_from_fragment(
     fragment_id: int,
     service: FactService = Depends(get_fact_service)
 ):
-    """Wyodrębnij fakty z fragmentu"""
+    """Extracts facts from a fragment"""
     facts = service.extract_facts_from_fragment(fragment_id=fragment_id)
     if facts is None:
-        raise HTTPException(status_code=404, detail="Fragment nie znaleziony")
+        raise HTTPException(status_code=404, detail="Fragment not found")
     return {"facts": facts}

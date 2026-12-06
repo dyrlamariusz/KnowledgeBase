@@ -57,17 +57,19 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   const handleLogout = () => {
     handleUserMenuClose();
-    // Dla demonstracji - po prostu odświeżamy stronę
+    // Demo: just reload the page
     window.location.reload();
   };
 
   const menuItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
-    { text: 'Wyszukiwanie', icon: <SearchIcon />, path: '/search' },
-    { text: 'Dokumenty', icon: <ArticleIcon />, path: '/documents' },
-    { text: 'Analityka', icon: <AnalyticsIcon />, path: '/analytics' },
-    { text: 'Benchmarki', icon: <AssessmentIcon />, path: '/benchmarks' },
-    { text: 'Panel Admina', icon: <AdminPanelSettingsIcon />, path: '/admin' }
+    { text: 'Search', icon: <SearchIcon />, path: '/search' },
+    { text: 'Documents', icon: <ArticleIcon />, path: '/articles' },
+    { text: 'Facts', icon: <FactIcon />, path: '/facts' },
+    { text: 'Knowledge graph', icon: <GraphIcon />, path: '/graph' },
+    { text: 'Analytics', icon: <AnalyticsIcon />, path: '/analytics' },
+    { text: 'Benchmarks', icon: <AssessmentIcon />, path: '/benchmarks' },
+    { text: 'Admin Panel', icon: <AdminPanelSettingsIcon />, path: '/admin' }
   ];
 
   const drawer = (
@@ -159,20 +161,20 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               <ListItemIcon>
                 <PersonIcon fontSize="small" />
               </ListItemIcon>
-              <ListItemText>Profil</ListItemText>
+              <ListItemText>Profile</ListItemText>
             </MenuItem>
             <MenuItem onClick={handleUserMenuClose} component={RouterLink} to="/admin">
               <ListItemIcon>
                 <AdminIcon fontSize="small" />
               </ListItemIcon>
-              <ListItemText>Użytkownicy</ListItemText>
+              <ListItemText>Users</ListItemText>
             </MenuItem>
             <Divider />
             <MenuItem onClick={handleLogout}>
               <ListItemIcon>
                 <LogoutIcon fontSize="small" />
               </ListItemIcon>
-              <ListItemText>Wyloguj</ListItemText>
+              <ListItemText>Log out</ListItemText>
             </MenuItem>
           </Menu>
         </Toolbar>

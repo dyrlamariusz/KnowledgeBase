@@ -24,7 +24,7 @@ class ArticleService {
     formData.append('title', data.title);
     formData.append('file', data.file);
     
-    // Dodaj tagi jako osobne pola
+    // Add tags as separate fields
     data.tags.forEach(tag => {
       formData.append('tags', tag);
     });

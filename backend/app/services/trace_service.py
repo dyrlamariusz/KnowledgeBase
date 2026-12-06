@@ -1,5 +1,5 @@
 """
-TRACe Service - implementacja metryk TRACe dla oceny systemów RAG
+TRACe Service - TRACe metrics for evaluating RAG systems
 Metryki: Relevance, Utilization, Adherence, Completeness
 """
 
@@ -14,46 +14,46 @@ logger = logging.getLogger(__name__)
 
 
 class TRACEService:
-    """Serwis do obliczania metryk TRACe"""
+    """Service that computes TRACe metrics"""
     
     def __init__(self):
         self.embedding_model = None
         self._initialize_embedding_model()
     
     def _initialize_embedding_model(self):
-        """Inicjalizuje model embeddingów dla obliczania podobieństwa semantycznego"""
+        """Initialises the embedding model used for semantic similarity"""
         try:
             self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
-            logger.info("Model embeddingów zainicjalizowany dla TRACe")
+            logger.info("Embedding model initialised for TRACe")
         except Exception as e:
-            logger.warning(f"Nie udało się załadować modelu embeddingów: {e}")
+            logger.warning(f"Could not load the embedding model: {e}")
             self.embedding_model = None
     
     def calculate_metrics(self, query: str, response: str, context: Dict[str, Any], 
                          ground_truth: List[str]) -> Dict[str, float]:
         """
-        Oblicza wszystkie metryki TRACe
+        Computes all TRACe metrics
         
         Args:
-            query: Zapytanie użytkownika
-            response: Wygenerowana odpowiedź
+            query: User query
+            response: Generated answer
             context: Kontekst wykorzystany do generowania odpowiedzi
             ground_truth: Prawdziwe odpowiedzi (ground truth)
             
         Returns:
-            Słownik z metrykami TRACe
+            Dictionary of TRACe metrics
         """
         try:
-            # Relevance - trafność odpowiedzi względem pytania
+            # Relevance - how well the answer fits the question
             relevance = self._calculate_relevance(query, response)
             
             # Utilization - wykorzystanie kontekstu
             utilization = self._calculate_utilization(response, context)
             
-            # Adherence - zgodność z kontekstem (faithfulness)
+            # Adherence - agreement with the context (faithfulness)
             adherence = self._calculate_adherence(response, context)
             
-            # Completeness - kompletność odpowiedzi
+            # Completeness - answer completeness
             completeness = self._calculate_completeness(response, ground_truth)
             
             return {
@@ -64,7 +64,7 @@ class TRACEService:
             }
             
         except Exception as e:
-            logger.error(f"Błąd obliczania metryk TRACe: {e}")
+            logger.error(f"Error while computing TRACe metrics: {e}")
             return {
                 "relevance": 0.0,
                 "utilization": 0.0,
@@ -74,32 +74,32 @@ class TRACEService:
     
     def _calculate_relevance(self, query: str, response: str) -> float:
         """
-        Oblicza relevance - trafność odpowiedzi względem pytania
+        Computes relevance - how well the answer fits the question
         
         Args:
-            query: Zapytanie użytkownika
-            response: Wygenerowana odpowiedź
+            query: User query
+            response: Generated answer
             
         Returns:
-            Wartość relevance w przedziale [0, 1]
+            Relevance value in [0, 1]
         """
         if not query or not response:
             return 0.0
         
         try:
             if self.embedding_model:
-                # Użyj embeddingów semantycznych
+                # Use semantic embeddings
                 query_embedding = self.embedding_model.encode([query])
                 response_embedding = self.embedding_model.encode([response])
                 
                 similarity = cosine_similarity(query_embedding, response_embedding)[0][0]
                 return float(similarity)
             else:
-                # Fallback na podobieństwo tokenów
+                # Fall back to token similarity
                 return self._calculate_token_similarity(query, response)
                 
         except Exception as e:
-            logger.error(f"Błąd obliczania relevance: {e}")
+            logger.error(f"Error while computing relevance: {e}")
             return 0.0
     
     def _calculate_utilization(self, response: str, context: Dict[str, Any]) -> float:
@@ -107,28 +107,28 @@ class TRACEService:
         Oblicza utilization - wykorzystanie kontekstu w odpowiedzi
         
         Args:
-            response: Wygenerowana odpowiedź
+            response: Generated answer
             context: Kontekst wykorzystany do generowania
             
         Returns:
-            Wartość utilization w przedziale [0, 1]
+            Utilization value in [0, 1]
         """
         if not response or not context:
             return 0.0
         
         try:
-            # Pobierz fragmenty z kontekstu
+            # Load fragments from the context
             fragments = context.get("fragments", [])
             if not fragments:
                 return 0.0
             
-            # Połącz wszystkie fragmenty w jeden tekst
+            # Join all fragments into one text
             context_text = " ".join([f.get("content", "") for f in fragments])
             
             if not context_text:
                 return 0.0
             
-            # Oblicz podobieństwo między odpowiedzią a kontekstem
+            # Similarity between the answer and the context
             if self.embedding_model:
                 response_embedding = self.embedding_model.encode([response])
                 context_embedding = self.embedding_model.encode([context_text])
@@ -139,42 +139,42 @@ class TRACEService:
                 return self._calculate_token_similarity(response, context_text)
                 
         except Exception as e:
-            logger.error(f"Błąd obliczania utilization: {e}")
+            logger.error(f"Error while computing utilization: {e}")
             return 0.0
     
     def _calculate_adherence(self, response: str, context: Dict[str, Any]) -> float:
         """
-        Oblicza adherence - zgodność odpowiedzi z kontekstem (faithfulness)
+        Computes adherence - agreement of the answer with the context (faithfulness)
         
         Args:
-            response: Wygenerowana odpowiedź
+            response: Generated answer
             context: Kontekst wykorzystany do generowania
             
         Returns:
-            Wartość adherence w przedziale [0, 1]
+            Adherence value in [0, 1]
         """
         if not response or not context:
             return 0.0
         
         try:
-            # Pobierz fragmenty z kontekstu
+            # Load fragments from the context
             fragments = context.get("fragments", [])
             if not fragments:
                 return 0.0
             
-            # Sprawdź czy odpowiedź zawiera informacje z kontekstu
+            # Check whether the answer contains information from the context
             context_sentences = []
             for fragment in fragments:
                 content = fragment.get("content", "")
                 if content:
-                    # Podziel na zdania
+                    # Split into sentences
                     sentences = self._split_into_sentences(content)
                     context_sentences.extend(sentences)
             
             if not context_sentences:
                 return 0.0
             
-            # Oblicz podobieństwo między odpowiedzią a każdym zdaniem z kontekstu
+            # Similarity between the answer and each context sentence
             similarities = []
             for sentence in context_sentences:
                 if self.embedding_model:
@@ -187,29 +187,29 @@ class TRACEService:
                     similarity = self._calculate_token_similarity(response, sentence)
                     similarities.append(similarity)
             
-            # Adherence to maksymalne podobieństwo do kontekstu
+            # Adherence is the highest similarity to the context
             return float(max(similarities)) if similarities else 0.0
             
         except Exception as e:
-            logger.error(f"Błąd obliczania adherence: {e}")
+            logger.error(f"Error while computing adherence: {e}")
             return 0.0
     
     def _calculate_completeness(self, response: str, ground_truth: List[str]) -> float:
         """
-        Oblicza completeness - kompletność odpowiedzi względem ground truth
+        Computes completeness - answer completeness against the ground truth
         
         Args:
-            response: Wygenerowana odpowiedź
+            response: Generated answer
             ground_truth: Lista prawdziwych odpowiedzi
             
         Returns:
-            Wartość completeness w przedziale [0, 1]
+            Completeness value in [0, 1]
         """
         if not response or not ground_truth:
             return 0.0
         
         try:
-            # Sprawdź czy odpowiedź zawiera informacje z ground truth
+            # Check whether the answer contains information from the ground truth
             similarities = []
             for gt in ground_truth:
                 if self.embedding_model:
@@ -222,23 +222,23 @@ class TRACEService:
                     similarity = self._calculate_token_similarity(response, gt)
                     similarities.append(similarity)
             
-            # Completeness to maksymalne podobieństwo do ground truth
+            # Completeness is the highest similarity to the ground truth
             return float(max(similarities)) if similarities else 0.0
             
         except Exception as e:
-            logger.error(f"Błąd obliczania completeness: {e}")
+            logger.error(f"Error while computing completeness: {e}")
             return 0.0
     
     def _calculate_token_similarity(self, text1: str, text2: str) -> float:
         """
-        Oblicza podobieństwo na podstawie tokenów (fallback)
+        Computes token-based similarity (fallback)
         
         Args:
-            text1: Pierwszy tekst
+            text1: First text
             text2: Drugi tekst
             
         Returns:
-            Podobieństwo w przedziale [0, 1]
+            Similarity in [0, 1]
         """
         if not text1 or not text2:
             return 0.0
@@ -261,15 +261,15 @@ class TRACEService:
         Dzieli tekst na zdania
         
         Args:
-            text: Tekst do podziału
+            text: Text to split
             
         Returns:
-            Lista zdań
+            List of sentences
         """
         if not text:
             return []
         
-        # Prosty podział na zdania
+        # Simple sentence split
         sentences = re.split(r'[.!?]+', text)
         sentences = [s.strip() for s in sentences if s.strip()]
         
@@ -277,14 +277,14 @@ class TRACEService:
     
     def calculate_hallucination_rate(self, responses: List[str], contexts: List[Dict[str, Any]]) -> float:
         """
-        Oblicza wskaźnik halucynacji dla listy odpowiedzi
+        Computes the hallucination rate for a list of answers
         
         Args:
             responses: Lista odpowiedzi
-            contexts: Lista kontekstów
+            contexts: List of contexts
             
         Returns:
-            Wskaźnik halucynacji w przedziale [0, 1]
+            Hallucination rate in [0, 1]
         """
         if not responses or not contexts or len(responses) != len(contexts):
             return 0.0
@@ -294,7 +294,7 @@ class TRACEService:
         for response, context in zip(responses, contexts):
             adherence = self._calculate_adherence(response, context)
             
-            # Jeśli adherence < 0.5, uznaj za halucynację
+            # Adherence < 0.5 counts as a hallucination
             if adherence < 0.5:
                 hallucination_count += 1
         
@@ -302,13 +302,13 @@ class TRACEService:
     
     def calculate_average_metrics(self, results: List[Dict[str, float]]) -> Dict[str, float]:
         """
-        Oblicza średnie metryki z listy wyników
+        Computes average metrics from a list of results
         
         Args:
-            results: Lista wyników metryk
+            results: List of metric results
             
         Returns:
-            Średnie metryki
+            Average metrics
         """
         if not results:
             return {}

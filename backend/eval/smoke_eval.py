@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Smoke-test /api/search (lub warstwę usług) dla zestawu zapytań.
+Smoke test of /api/search (or the service layer) for a set of queries.
 
-Uruchamia polityki: text, facts, graph, hybrid i zapisuje wyniki (CSV/JSON).
-Można wskazać plik z zapytaniami (po jednym na linię) lub pojedyncze zapytanie.
+Runs the text, facts, graph and hybrid policies and saves the results (CSV/JSON).
+Takes a queries file (one per line) or a single query.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import os
 import sys
 from typing import Any, Dict, Iterable, List
 
-# Ścieżka do backend/
+# Path to backend/
 BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 if BACKEND_ROOT not in sys.path:
     sys.path.insert(0, BACKEND_ROOT)
@@ -99,17 +99,17 @@ def run_smoke(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Smoke eval for /api/search policies")
-    ap.add_argument("--queries-file", help="Plik z zapytaniami (po jednym na linię)")
-    ap.add_argument("--query", help="Pojedyncze zapytanie (nadpisuje plik)")
-    ap.add_argument("--policies", nargs="*", default=["text", "facts", "graph", "hybrid"], help="Polityki do uruchomienia")
-    ap.add_argument("--limit", type=int, default=5, help="Limit wyników")
+    ap.add_argument("--queries-file", help="File with queries (one per line)")
+    ap.add_argument("--query", help="Single query (overrides the file)")
+    ap.add_argument("--policies", nargs="*", default=["text", "facts", "graph", "hybrid"], help="Policies to run")
+    ap.add_argument("--limit", type=int, default=5, help="Result limit")
     ap.add_argument("--out-csv", default="eval/smoke_results.csv")
     ap.add_argument("--out-json", default="eval/smoke_results.json")
     args = ap.parse_args()
 
     queries = list(_iter_queries(args.queries_file, args.query))
     if not queries:
-        print("Brak zapytań. Użyj --query lub --queries-file.")
+        print("No queries. Use --query or --queries-file.")
         sys.exit(1)
 
     run_smoke(queries, args.policies, args.limit, args.out_csv, args.out_json)

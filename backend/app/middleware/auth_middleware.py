@@ -13,15 +13,15 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db)
 ) -> UserModel:
-    """Pobiera aktualnego użytkownika z tokenu JWT"""
+    """Returns the current user from the JWT"""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Nie można zweryfikować danych uwierzytelniających",
+        detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
     
     try:
-        # Wyciągnij token z nagłówka Authorization
+        # Read the token from the Authorization header
         token = credentials.credentials
         username = auth_service.verify_token(token)
         
@@ -31,7 +31,7 @@ async def get_current_user(
     except Exception:
         raise credentials_exception
     
-    # Pobierz użytkownika z bazy danych
+    # Load the user from the database
     user = auth_service.get_user_by_username(db, username=username)
     if user is None:
         raise credentials_exception
@@ -39,7 +39,7 @@ async def get_current_user(
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Konto użytkownika jest nieaktywne"
+            detail="User account is inactive"
         )
     
     return user
@@ -47,26 +47,26 @@ async def get_current_user(
 async def get_current_active_user(
     current_user: UserModel = Depends(get_current_user)
 ) -> UserModel:
-    """Pobiera aktualnego aktywnego użytkownika"""
+    """Returns the current active user"""
     if not current_user.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Konto użytkownika jest nieaktywne"
+            detail="User account is inactive"
         )
     return current_user
 
 def require_role(required_role: UserRole):
-    """Decorator wymagający określonej roli użytkownika"""
+    """Dependency that requires a specific user role"""
     def role_checker(current_user: UserModel = Depends(get_current_active_user)) -> UserModel:
         if not auth_service.has_permission(current_user, required_role):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Niewystarczające uprawnienia"
+                detail="Insufficient permissions"
             )
         return current_user
     return role_checker
 
-# Aliasy dla różnych ról
+# Aliases for the roles
 require_user = require_role(UserRole.USER)
 require_editor = require_role(UserRole.EDITOR)
 require_admin = require_role(UserRole.ADMINISTRATOR)
@@ -75,7 +75,7 @@ async def optional_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False)),
     db: Session = Depends(get_db)
 ) -> Optional[UserModel]:
-    """Opcjonalnie pobiera użytkownika - nie wymaga uwierzytelnienia"""
+    """Returns the user if authenticated - does not require authentication"""
     if not credentials:
         return None
     

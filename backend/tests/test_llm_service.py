@@ -94,7 +94,7 @@ def test_llm_service_prefers_tgi(monkeypatch):
     service = llm_module.LLMService()
 
     assert service.is_enabled
-    result = service.generate("Cześć", system="System prompt", temperature=0.2, max_tokens=64)
+    result = service.generate("Hello", system="System prompt", temperature=0.2, max_tokens=64)
     assert result.text == "hello from tgi"
     assert result.model == "test-model"
     assert result.usage["prompt_tokens"] == 5

@@ -1,6 +1,6 @@
 """
 RAGBench Service - integracja z benchmarkiem RAGBench
-Obsługuje import korpusów, testowanie strategii RAG oraz obliczanie metryk TRACe
+Imports corpora, tests RAG strategies and computes TRACe metrics
 """
 
 import logging
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class RAGBenchQuery:
-    """Reprezentuje zapytanie z RAGBench"""
+    """A RAGBench query"""
     query_id: str
     query: str
     domain: str
@@ -34,7 +34,7 @@ class RAGBenchQuery:
 
 @dataclass
 class RAGBenchResult:
-    """Reprezentuje wynik testu RAGBench"""
+    """A RAGBench test result"""
     query_id: str
     strategy: str
     response: str
@@ -47,7 +47,7 @@ class RAGBenchResult:
 
 
 class RAGBenchService:
-    """Serwis do integracji z benchmarkiem RAGBench"""
+    """Service for the RAGBench benchmark integration"""
     
     def __init__(self):
         self.trace_service = TRACEService()
@@ -60,27 +60,27 @@ class RAGBenchService:
         Importuje korpus z RAGBench do systemu
         
         Args:
-            domain: Nazwa domeny (FinQA, TAT-QA, TechQA, CUAD, EManual)
+            domain: Domain name (FinQA, TAT-QA, TechQA, CUAD, EManual)
             
         Returns:
             Statystyki importu
         """
         if domain not in self.supported_domains:
-            raise ValueError(f"Nieobsługiwana domena: {domain}")
+            raise ValueError(f"Unsupported domain: {domain}")
         
-        logger.info(f"Rozpoczynanie importu korpusu {domain}")
+        logger.info(f"Starting corpus import {domain}")
         
         try:
-            # Pobierz dane z RAGBench
+            # Fetch the RAGBench data
             corpus_data = self._fetch_ragbench_corpus(domain)
             
-            # Importuj dokumenty
+            # Import the documents
             imported_docs = self._import_documents(corpus_data["documents"])
             
-            # Importuj zapytania
+            # Import the queries
             imported_queries = self._import_queries(corpus_data["queries"])
             
-            # Indeksuj dokumenty
+            # Index the documents
             indexing_stats = self._index_documents(imported_docs)
             
             stats = {
@@ -94,11 +94,11 @@ class RAGBenchService:
                 "timestamp": datetime.now().isoformat()
             }
             
-            logger.info(f"Import korpusu {domain} zakończony: {stats}")
+            logger.info(f"Corpus import {domain} finished: {stats}")
             return stats
             
         except Exception as e:
-            logger.error(f"Błąd importu korpusu {domain}: {e}")
+            logger.error(f"Corpus import error {domain}: {e}")
             return {
                 "domain": domain,
                 "status": "error",
@@ -107,9 +107,9 @@ class RAGBenchService:
             }
     
     def _fetch_ragbench_corpus(self, domain: str) -> Dict[str, Any]:
-        """Pobiera dane korpusu z RAGBench"""
-        # Symulacja pobierania danych (w rzeczywistości z API RAGBench)
-        # Tutaj można zaimplementować rzeczywiste pobieranie danych
+        """Fetches corpus data from RAGBench"""
+        # Uses bundled sample data instead of the RAGBench API
+        # A real download can be plugged in here
         
         if domain == "FinQA":
             return self._get_finqa_sample()
@@ -125,7 +125,7 @@ class RAGBenchService:
             raise ValueError(f"Nieznana domena: {domain}")
     
     def _get_finqa_sample(self) -> Dict[str, Any]:
-        """Przykładowe dane FinQA"""
+        """Sample FinQA data"""
         return {
             "documents": [
                 {
@@ -162,7 +162,7 @@ class RAGBenchService:
         }
     
     def _get_tatqa_sample(self) -> Dict[str, Any]:
-        """Przykładowe dane TAT-QA"""
+        """Sample TAT-QA data"""
         return {
             "documents": [
                 {
@@ -185,7 +185,7 @@ class RAGBenchService:
         }
     
     def _get_techqa_sample(self) -> Dict[str, Any]:
-        """Przykładowe dane TechQA"""
+        """Sample TechQA data"""
         return {
             "documents": [
                 {
@@ -208,7 +208,7 @@ class RAGBenchService:
         }
     
     def _get_cuad_sample(self) -> Dict[str, Any]:
-        """Przykładowe dane CUAD"""
+        """Sample CUAD data"""
         return {
             "documents": [
                 {
@@ -231,7 +231,7 @@ class RAGBenchService:
         }
     
     def _get_emanual_sample(self) -> Dict[str, Any]:
-        """Przykładowe dane EManual"""
+        """Sample EManual data"""
         return {
             "documents": [
                 {
@@ -254,7 +254,7 @@ class RAGBenchService:
         }
     
     def _import_documents(self, documents: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Importuje dokumenty do systemu"""
+        """Imports documents into the system"""
         db = next(get_db())
         article_service = ArticleService(db)
         
@@ -270,7 +270,7 @@ class RAGBenchService:
                     created_by_id=1  # System user
                 )
                 
-                # Przetwórz artykuł
+                # Process the article
                 processing_result = article_service.process_article(article.id)
                 
                 imported_docs.append({
@@ -283,13 +283,13 @@ class RAGBenchService:
                 })
                 
             except Exception as e:
-                logger.error(f"Błąd importu dokumentu {doc['id']}: {e}")
+                logger.error(f"Document import error {doc['id']}: {e}")
                 continue
         
         return imported_docs
     
     def _import_queries(self, queries: List[Dict[str, Any]]) -> List[RAGBenchQuery]:
-        """Importuje zapytania z RAGBench"""
+        """Imports RAGBench queries"""
         imported_queries = []
         
         for query_data in queries:
@@ -298,7 +298,7 @@ class RAGBenchService:
                 query=query_data["query"],
                 domain=query_data["domain"],
                 ground_truth=query_data["ground_truth"],
-                context=[],  # Będzie wypełnione podczas testowania
+                context=[],  # Filled in during testing
                 expected_answer=query_data["expected_answer"],
                 metadata=query_data.get("metadata", {})
             )
@@ -307,30 +307,30 @@ class RAGBenchService:
         return imported_queries
     
     def _index_documents(self, documents: List[Dict[str, Any]]) -> Dict[str, int]:
-        """Indeksuje zaimportowane dokumenty"""
-        # Statystyki indeksacji są już dostępne z process_article
+        """Indexes the imported documents"""
+        # Indexing stats are already available from process_article
         total_fragments = sum(doc.get("fragments", 0) for doc in documents)
         total_facts = sum(doc.get("facts", 0) for doc in documents)
         
         return {
             "fragments": total_fragments,
             "facts": total_facts,
-            "entities": 0  # Będzie obliczone przez GraphUpdateService
+            "entities": 0  # Computed by GraphUpdateService
         }
     
     def evaluate_strategy(self, domain: str, strategy: str, queries: List[RAGBenchQuery]) -> List[RAGBenchResult]:
         """
-        Ewaluuje strategię RAG na zapytaniach z RAGBench
+        Evaluates a RAG strategy on RAGBench queries
         
         Args:
-            domain: Nazwa domeny
+            domain: Domain name
             strategy: Strategia RAG (text, facts, graph)
-            queries: Lista zapytań do testowania
+            queries: List of queries to test
             
         Returns:
-            Lista wyników testów
+            List of test results
         """
-        logger.info(f"Rozpoczynanie ewaluacji strategii {strategy} dla domeny {domain}")
+        logger.info(f"Starting evaluation of strategy {strategy} for domain {domain}")
         
         db = next(get_db())
         search_service = SearchService(db)
@@ -340,7 +340,7 @@ class RAGBenchService:
             try:
                 start_time = datetime.now()
                 
-                # Wykonaj wyszukiwanie
+                # Run the search
                 search_result = search_service.search(
                     query=query.query,
                     policy_type=strategy,
@@ -358,7 +358,7 @@ class RAGBenchService:
                     ground_truth=query.ground_truth
                 )
                 
-                # Oblicz tokeny i koszt
+                # Compute tokens and cost
                 tokens = search_result.get("tokens_used", 0)
                 cost = self._calculate_cost(tokens, strategy)
                 
@@ -377,15 +377,15 @@ class RAGBenchService:
                 results.append(result)
                 
             except Exception as e:
-                logger.error(f"Błąd ewaluacji zapytania {query.query_id}: {e}")
+                logger.error(f"Query evaluation error {query.query_id}: {e}")
                 continue
         
-        logger.info(f"Ewaluacja strategii {strategy} zakończona: {len(results)} wyników")
+        logger.info(f"Strategy {strategy} evaluation finished: {len(results)} results")
         return results
     
     def _calculate_cost(self, tokens: int, strategy: str) -> float:
-        """Oblicza koszt na podstawie tokenów i strategii"""
-        # Koszty per token (przykładowe)
+        """Computes the cost from tokens and strategy"""
+        # Per-token costs (sample values)
         cost_per_token = {
             "text": 0.00002,  # $0.02 per 1K tokens
             "facts": 0.000015,  # 25% taniej
@@ -396,13 +396,13 @@ class RAGBenchService:
     
     def generate_comparison_report(self, results: Dict[str, Dict[str, List[RAGBenchResult]]]) -> Dict[str, Any]:
         """
-        Generuje raport porównawczy strategii
+        Generates a strategy comparison report
         
         Args:
-            results: Wyniki testów pogrupowane według domeny i strategii
+            results: Test results grouped by domain and strategy
             
         Returns:
-            Raport porównawczy
+            Comparison report
         """
         report = {
             "summary": {},
@@ -410,7 +410,7 @@ class RAGBenchService:
             "recommendations": []
         }
         
-        # Oblicz statystyki dla każdej domeny
+        # Compute statistics for each domain
         for domain, strategies in results.items():
             domain_stats = {}
             
@@ -418,7 +418,7 @@ class RAGBenchService:
                 if not strategy_results:
                     continue
                 
-                # Oblicz średnie metryki
+                # Compute average metrics
                 avg_metrics = self._calculate_average_metrics(strategy_results)
                 
                 domain_stats[strategy] = {
@@ -434,13 +434,13 @@ class RAGBenchService:
             
             report["domains"][domain] = domain_stats
         
-        # Generuj rekomendacje
+        # Generate recommendations
         report["recommendations"] = self._generate_recommendations(report["domains"])
         
         return report
     
     def _calculate_average_metrics(self, results: List[RAGBenchResult]) -> Dict[str, float]:
-        """Oblicza średnie metryki z wyników"""
+        """Computes average metrics from results"""
         if not results:
             return {}
         
@@ -473,7 +473,7 @@ class RAGBenchService:
         return latencies[p95_index] if p95_index < len(latencies) else latencies[-1]
     
     def _generate_recommendations(self, domains_stats: Dict[str, Dict[str, Dict[str, Any]]]) -> List[str]:
-        """Generuje rekomendacje na podstawie statystyk"""
+        """Generates recommendations from the statistics"""
         recommendations = []
         
         for domain, strategies in domains_stats.items():
@@ -482,11 +482,11 @@ class RAGBenchService:
                 text_stats = strategies["text"]
                 
                 if graph_stats["adherence"] > text_stats["adherence"]:
-                    recommendations.append(f"GraphRAG osiąga lepszą adherence w domenie {domain}")
+                    recommendations.append(f"GraphRAG reaches better adherence in the {domain} domain")
                 
                 if graph_stats["avg_tokens"] < text_stats["avg_tokens"]:
                     token_reduction = (text_stats["avg_tokens"] - graph_stats["avg_tokens"]) / text_stats["avg_tokens"]
-                    recommendations.append(f"GraphRAG redukuje tokeny o {token_reduction:.1%} w domenie {domain}")
+                    recommendations.append(f"GraphRAG cuts tokens by {token_reduction:.1%} in the {domain} domain")
         
         return recommendations
 

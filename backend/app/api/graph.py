@@ -29,7 +29,7 @@ async def get_relations(
     relation_type: Optional[str] = None,
     service: GraphService = Depends(get_graph_service)
 ):
-    """Pobierz listę relacji z opcjonalnym filtrowaniem"""
+    """Lists relations with optional filters"""
     return service.get_relations(skip=skip, limit=limit, 
                                source_entity_id=source_entity_id,
                                target_entity_id=target_entity_id,
@@ -43,7 +43,7 @@ async def create_relation(
     weight: float = 0.8,
     sql_service: SQLGraphService = Depends(get_sql_graph_service_dep)
 ):
-    """Dodaj nową relację"""
+    """Adds a relation"""
     success = sql_service.upsert_relation(
         source_id=str(source_entity_id),
         target_id=str(target_entity_id),
@@ -51,9 +51,9 @@ async def create_relation(
         weight=weight
     )
     if not success:
-        raise HTTPException(status_code=400, detail="Nie udało się utworzyć relacji")
+        raise HTTPException(status_code=400, detail="Could not create the relation")
     
-    # Pobierz utworzoną relację
+    # Load the created relation
     from app.db.database_models import Relation as RelationModel
     db = next(get_db())
     relation = db.query(RelationModel).filter(
@@ -63,16 +63,16 @@ async def create_relation(
     ).first()
     
     if not relation:
-        raise HTTPException(status_code=500, detail="Relacja została utworzona, ale nie można jej pobrać")
+        raise HTTPException(status_code=500, detail="The relation was created but could not be loaded")
     
     return relation
 
 @router.get("/relations/{relation_id}", response_model=Relation)
 async def get_relation(relation_id: int, service: GraphService = Depends(get_graph_service)):
-    """Pobierz szczegóły relacji"""
+    """Returns relation details"""
     relation = service.get_relation(relation_id=relation_id)
     if not relation:
-        raise HTTPException(status_code=404, detail="Relacja nie znaleziona")
+        raise HTTPException(status_code=404, detail="Relation not found")
     return relation
 
 @router.get("/relations/{relation_id}/evidence", response_model=Dict[str, Any])
@@ -80,11 +80,11 @@ async def get_relation_evidence(
     relation_id: int,
     db: Session = Depends(get_db)
 ):
-    """Zwróć listę faktów będących dowodami dla relacji."""
+    """Returns the facts that support a relation."""
     from app.db.database_models import Relation as RelationModel
     rel = db.query(RelationModel).filter(RelationModel.id == relation_id).first()
     if not rel:
-        raise HTTPException(status_code=404, detail="Relacja nie znaleziona")
+        raise HTTPException(status_code=404, detail="Relation not found")
     facts = getattr(rel, 'evidence_facts', []) or []
     return {
         "relation_id": relation_id,
@@ -108,7 +108,7 @@ async def update_relation(
     metadata: Optional[dict] = None,
     sql_service: SQLGraphService = Depends(get_sql_graph_service_dep)
 ):
-    """Aktualizuj relację"""
+    """Updates a relation"""
     relation = sql_service.update_relation(
         relation_id=relation_id, 
         relation_type=relation_type,
@@ -116,16 +116,16 @@ async def update_relation(
         metadata=metadata
     )
     if not relation:
-        raise HTTPException(status_code=404, detail="Relacja nie znaleziona")
+        raise HTTPException(status_code=404, detail="Relation not found")
     return relation
 
 @router.delete("/relations/{relation_id}")
 async def delete_relation(relation_id: int, service: GraphService = Depends(get_graph_service)):
-    """Usuń relację"""
+    """Deletes a relation"""
     success = service.delete_relation(relation_id=relation_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Relacja nie znaleziona")
-    return {"message": "Relacja usunięta"}
+        raise HTTPException(status_code=404, detail="Relation not found")
+    return {"message": "Relation deleted"}
 
 @router.get("/subgraph/{entity_id}")
 async def get_entity_subgraph(
@@ -133,10 +133,10 @@ async def get_entity_subgraph(
     depth: int = 1,
     service: GraphService = Depends(get_graph_service)
 ):
-    """Pobierz podgraf dla encji"""
+    """Returns the subgraph around an entity"""
     subgraph = service.get_entity_subgraph(entity_id=entity_id, depth=depth)
     if not subgraph:
-        raise HTTPException(status_code=404, detail="Encja nie znaleziona")
+        raise HTTPException(status_code=404, detail="Entity not found")
     return subgraph
 
 @router.get("/paths")
@@ -146,12 +146,12 @@ async def find_paths_between_entities(
     max_length: int = 3,
     service: GraphService = Depends(get_graph_service)
 ):
-    """Znajdź ścieżki między encjami"""
+    """Finds paths between entities"""
     paths = service.find_paths(source_id=source_entity_id,
                               target_id=target_entity_id,
                               max_depth=max_length)
     if not paths:
-        raise HTTPException(status_code=404, detail="Nie znaleziono ścieżek między encjami")
+        raise HTTPException(status_code=404, detail="No paths found between the entities")
     return {"paths": paths}
 
 @router.post("/promote-path")
@@ -160,20 +160,20 @@ async def promote_path_to_justification(
     path_relations: List[int],
     service: GraphService = Depends(get_graph_service)
 ):
-    """Promuj ścieżkę do uzasadnienia"""
+    """Promotes a path to a justification"""
     justification = service.promote_path_to_justification(path_nodes=path_nodes,
                                                         path_relations=path_relations)
     if not justification:
-        raise HTTPException(status_code=400, detail="Nie można utworzyć uzasadnienia")
+        raise HTTPException(status_code=400, detail="Could not create the justification")
     return {"justification": justification}
 
 @router.get("/visualization")
 async def get_graph_visualization_data(service: GraphService = Depends(get_graph_service)):
-    """Pobierz dane do wizualizacji grafu"""
+    """Returns data for the graph visualisation"""
     data = service.get_graph_visualization_data()
     return data
 
-# Nowe endpointy dla pełnej edycji grafu
+# Endpoints for full graph editing
 @router.get("/entities", response_model=List[Dict[str, Any]])
 async def get_graph_entities(
     skip: int = 0,
@@ -181,7 +181,7 @@ async def get_graph_entities(
     name_pattern: Optional[str] = None,
     sql_service = Depends(get_sql_graph_service_dep)
 ):
-    """Pobierz listę encji z grafu wiedzy"""
+    """Lists entities in the knowledge graph"""
     try:
         entities = sql_service.find_vertices(
             name_pattern=name_pattern,
@@ -189,7 +189,7 @@ async def get_graph_entities(
         )
         return entities[skip:skip+limit] if entities else []
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd pobierania encji: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while loading entities: {str(e)}")
 
 @router.post("/entities")
 async def create_graph_entity(
@@ -198,7 +198,7 @@ async def create_graph_entity(
     aliases: List[str] = [],
     sql_service = Depends(get_sql_graph_service_dep)
 ):
-    """Utwórz nową encję w grafie wiedzy"""
+    """Creates an entity in the knowledge graph"""
     try:
         entity_id = sql_service.upsert_entity(
             name=name,
@@ -208,9 +208,9 @@ async def create_graph_entity(
         if entity_id:
             return {"id": entity_id, "name": name, "type": entity_type, "aliases": aliases}
         else:
-            raise HTTPException(status_code=400, detail="Nie udało się utworzyć encji")
+            raise HTTPException(status_code=400, detail="Could not create the entity")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd tworzenia encji: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while creating the entity: {str(e)}")
 
 @router.put("/entities/{entity_id}")
 async def update_graph_entity(
@@ -220,13 +220,13 @@ async def update_graph_entity(
     aliases: Optional[List[str]] = None,
     db: Session = Depends(get_db)
 ):
-    """Aktualizuj encję w grafie wiedzy"""
+    """Updates an entity in the knowledge graph"""
     try:
         from app.db.database_models import Entity as EntityModel
         
         entity = db.query(EntityModel).filter(EntityModel.id == entity_id).first()
         if not entity:
-            raise HTTPException(status_code=404, detail="Encja nie znaleziona")
+            raise HTTPException(status_code=404, detail="Entity not found")
         
         if name is not None:
             entity.name = name
@@ -247,35 +247,35 @@ async def update_graph_entity(
         }
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Błąd aktualizacji encji: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while updating the entity: {str(e)}")
 
 @router.delete("/entities/{entity_id}")
 async def delete_graph_entity(
     entity_id: int,
     db: Session = Depends(get_db)
 ):
-    """Usuń encję z grafu wiedzy"""
+    """Deletes an entity from the knowledge graph"""
     try:
         from app.db.database_models import Entity as EntityModel, Relation as RelationModel
         
-        # Usuń wszystkie relacje związane z encją
+        # Delete all relations of the entity
         db.query(RelationModel).filter(
             or_(RelationModel.source_entity_id == entity_id,
                 RelationModel.target_entity_id == entity_id)
         ).delete()
         
-        # Usuń encję
+        # Delete the entity
         entity = db.query(EntityModel).filter(EntityModel.id == entity_id).first()
         if not entity:
-            raise HTTPException(status_code=404, detail="Encja nie znaleziona")
+            raise HTTPException(status_code=404, detail="Entity not found")
         
         db.delete(entity)
         db.commit()
         
-        return {"message": "Encja usunięta"}
+        return {"message": "Entity deleted"}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Błąd usuwania encji: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while deleting the entity: {str(e)}")
 
 @router.get("/entities/{entity_id}/neighbors")
 async def get_entity_neighbors(
@@ -283,21 +283,21 @@ async def get_entity_neighbors(
     depth: int = 1,
     sql_service = Depends(get_sql_graph_service_dep)
 ):
-    """Pobierz sąsiadów encji do określonej głębokości"""
+    """Returns the neighbours of an entity up to the given depth"""
     try:
         neighbors = sql_service.get_entity_neighbors(entity_id, depth)
         return neighbors
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd pobierania sąsiadów encji: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while loading entity neighbours: {str(e)}")
 
 @router.get("/statistics")
 async def get_graph_statistics(sql_service = Depends(get_sql_graph_service_dep)):
-    """Pobierz statystyki grafu wiedzy"""
+    """Returns knowledge graph statistics"""
     try:
         stats = sql_service.get_graph_statistics()
         return stats
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Błąd pobierania statystyk: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error while loading statistics: {str(e)}")
 
 
 @router.get("/consistency/report", response_model=Dict[str, Any])
@@ -307,7 +307,7 @@ async def get_consistency_report(
     type_issues_limit: int = 200,
     db: Session = Depends(get_db)
 ):
-    """Raport spójności grafu (osierocone węzły, krawędzie bez dowodów, problemy z typami)."""
+    """Graph consistency report (orphan nodes, edges without evidence, type issues)."""
     svc = GraphConsistencyService(db)
     report = svc.report({
         "orphans": orphans_limit,
@@ -320,16 +320,16 @@ async def get_consistency_report(
 @router.post("/rebuild")
 async def rebuild_graph(
     article_id: Optional[int] = None,
-    relation_type: str = "powiązany",
+    relation_type: str = "related_to",
     db: Session = Depends(get_db),
 ):
-    """Przebudowuje graf wiedzy w JanusGraph z istniejących faktów w bazie SQL.
+    """Rebuilds the knowledge graph in JanusGraph from the facts in the SQL database.
 
-    - Jeśli podano `article_id`, przebudowa dotyczy tylko faktów związanych z tym artykułem.
-    - W przeciwnym razie przebudowywane są wszystkie fakty.
+    - With `article_id`, only the facts of that article are rebuilt.
+    - Otherwise all facts are rebuilt.
     """
     if not janusgraph_service.is_connected():
-        raise HTTPException(status_code=503, detail="JanusGraph niedostępny")
+        raise HTTPException(status_code=503, detail="JanusGraph unavailable")
 
     q = db.query(FactModel)
     if article_id is not None:

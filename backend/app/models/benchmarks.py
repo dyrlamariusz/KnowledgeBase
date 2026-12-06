@@ -1,5 +1,5 @@
 """
-Modele danych dla benchmarków RAG (RAGBench, FinanceBench)
+Data models for RAG benchmarks (RAGBench, FinanceBench)
 """
 
 from sqlalchemy import Column, Integer, String, Float, DateTime, Text, Boolean, JSON
@@ -11,7 +11,7 @@ from pydantic import BaseModel
 Base = declarative_base()
 
 class BenchmarkResult(Base):
-    """Wyniki ewaluacji na benchmarkach"""
+    """Benchmark evaluation results"""
     __tablename__ = "benchmark_results"
     
     id = Column(Integer, primary_key=True)
@@ -20,88 +20,88 @@ class BenchmarkResult(Base):
     policy = Column(String(20), nullable=False)          # "text" | "facts" | "graph"
     
     # Metryki TRACe
-    relevance = Column(Float)      # Jakość retrievera (0-1)
+    relevance = Column(Float)      # Retriever quality (0-1)
     utilization = Column(Float)    # Wykorzystanie kontekstu (0-1)
     adherence = Column(Float)      # Faithfulness/unikanie halucynacji (0-1)
-    completeness = Column(Float)   # Kompletność odpowiedzi (0-1)
+    completeness = Column(Float)   # Answer completeness (0-1)
     
-    # Metryki wydajności
-    latency_p50 = Column(Float)           # Mediana czasu odpowiedzi (ms)
-    latency_p95 = Column(Float)           # 95 percentyl czasu (ms)
-    avg_search_time = Column(Float)       # Średni czas wyszukiwania (ms)
-    avg_generation_time = Column(Float)   # Średni czas generowania (ms)
+    # Performance metrics
+    latency_p50 = Column(Float)           # Median response time (ms)
+    latency_p95 = Column(Float)           # 95th percentile time (ms)
+    avg_search_time = Column(Float)       # Average search time (ms)
+    avg_generation_time = Column(Float)   # Average generation time (ms)
     
-    # Metryki kosztów
-    tokens_per_query = Column(Integer)    # Średnia liczba tokenów na zapytanie
-    cost_per_query = Column(Float)        # Średni koszt na zapytanie ($)
-    total_queries = Column(Integer)       # Liczba przetworzonych zapytań
+    # Cost metrics
+    tokens_per_query = Column(Integer)    # Average tokens per query
+    cost_per_query = Column(Float)        # Average cost per query ($)
+    total_queries = Column(Integer)       # Number of processed queries
     
     # Metryki dodatkowe
     hallucination_rate = Column(Float)    # Poziom halucynacji (0-1)
-    factual_accuracy = Column(Float)      # Dokładność faktyczna (0-1)
+    factual_accuracy = Column(Float)      # Factual accuracy (0-1)
     
-    # Metadane
+    # Metadata
     created_at = Column(DateTime, default=datetime.utcnow)
-    evaluation_config = Column(JSON)      # Konfiguracja ewaluacji
+    evaluation_config = Column(JSON)      # Evaluation configuration
     notes = Column(Text)                  # Dodatkowe notatki
 
 class BenchmarkDataset(Base):
-    """Informacje o załadowanych datasetach benchmarków"""
+    """Loaded benchmark datasets"""
     __tablename__ = "benchmark_datasets"
     
     id = Column(Integer, primary_key=True)
     name = Column(String(100), nullable=False)     # "ragbench_finqa" | "financebench"
-    domain = Column(String(50))                    # Domena datasetu
-    version = Column(String(20))                   # Wersja datasetu
+    domain = Column(String(50))                    # Dataset domain
+    version = Column(String(20))                   # Dataset version
     
-    # Statystyki datasetu
-    total_documents = Column(Integer)              # Liczba dokumentów
-    total_queries = Column(Integer)                # Liczba zapytań
-    avg_doc_length = Column(Float)                 # Średnia długość dokumentu
+    # Dataset statistics
+    total_documents = Column(Integer)              # Number of documents
+    total_queries = Column(Integer)                # Number of queries
+    avg_doc_length = Column(Float)                 # Average document length
     
     # Status
-    is_indexed = Column(Boolean, default=False)    # Czy zindeksowany
-    indexed_at = Column(DateTime)                  # Kiedy zindeksowany
+    is_indexed = Column(Boolean, default=False)    # Whether it is indexed
+    indexed_at = Column(DateTime)                  # When it was indexed
     
-    # Metadane
-    source_path = Column(String(500))              # Ścieżka do źródła
-    description = Column(Text)                     # Opis datasetu
+    # Metadata
+    source_path = Column(String(500))              # Source path
+    description = Column(Text)                     # Dataset description
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class BenchmarkQuery(Base):
-    """Pojedyncze zapytania z benchmarków z ground truth"""
+    """Individual benchmark queries with ground truth"""
     __tablename__ = "benchmark_queries"
     
     id = Column(Integer, primary_key=True)
     dataset_id = Column(Integer, nullable=False)   # FK do BenchmarkDataset
     
-    # Dane zapytania
-    query_id = Column(String(100))                 # ID z oryginalnego benchmarku
-    question = Column(Text, nullable=False)        # Treść pytania
-    context_documents = Column(JSON)               # Lista ID dokumentów kontekstu
+    # Query data
+    query_id = Column(String(100))                 # ID from the original benchmark
+    question = Column(Text, nullable=False)        # Question text
+    context_documents = Column(JSON)               # IDs of the context documents
     
-    # Ground truth dla TRACe
-    relevant_spans = Column(JSON)                  # Relevantne fragmenty tekstu
-    expected_answer = Column(Text)                 # Oczekiwana odpowiedź
-    adherence_labels = Column(JSON)                # Etykiety faithfulness
-    completeness_criteria = Column(JSON)           # Kryteria kompletności
+    # Ground truth for TRACe
+    relevant_spans = Column(JSON)                  # Relevant text fragments
+    expected_answer = Column(Text)                 # Expected answer
+    adherence_labels = Column(JSON)                # Faithfulness labels
+    completeness_criteria = Column(JSON)           # Completeness criteria
     
-    # Metadane
+    # Metadata
     difficulty_level = Column(String(20))          # "easy" | "medium" | "hard"
-    question_type = Column(String(50))             # Typ pytania
-    domain_specific_tags = Column(JSON)            # Tagi specyficzne dla domeny
+    question_type = Column(String(50))             # Question type
+    domain_specific_tags = Column(JSON)            # Domain-specific tags
 
-# Pydantic modele dla API
+# Pydantic models for the API
 
 class TRACeMetrics(BaseModel):
     """Metryki TRACe"""
-    relevance: float        # 0-1, jakość retrievera
+    relevance: float        # 0-1, retriever quality
     utilization: float      # 0-1, wykorzystanie kontekstu
     adherence: float        # 0-1, faithfulness
-    completeness: float     # 0-1, kompletność odpowiedzi
+    completeness: float     # 0-1, answer completeness
 
 class PerformanceMetrics(BaseModel):
-    """Metryki wydajności"""
+    """Performance metrics"""
     latency_p50: float           # ms
     latency_p95: float           # ms
     avg_search_time: float       # ms
@@ -110,7 +110,7 @@ class PerformanceMetrics(BaseModel):
     cost_per_query: float        # $
 
 class BenchmarkDatasetCreate(BaseModel):
-    """Request do tworzenia datasetu benchmarku"""
+    """Request to create a benchmark dataset"""
     name: str
     domain: str
     version: str = "1.0"
@@ -118,33 +118,33 @@ class BenchmarkDatasetCreate(BaseModel):
     description: Optional[str] = None
 
 class BenchmarkEvaluationRequest(BaseModel):
-    """Request do ewaluacji benchmarku"""
+    """Request to evaluate a benchmark"""
     benchmark_name: str          # "ragbench" | "financebench"
     domain: Optional[str]        # "finqa" | "tat-qa" | etc.
     policy: str                  # "text" | "facts" | "graph"
-    max_queries: Optional[int] = 100  # Limit zapytań do ewaluacji
-    config: Optional[Dict[str, Any]] = {}  # Dodatkowa konfiguracja
+    max_queries: Optional[int] = 100  # Maximum number of queries to evaluate
+    config: Optional[Dict[str, Any]] = {}  # Extra configuration
 
 class BenchmarkEvaluationResponse(BaseModel):
-    """Response z wynikami ewaluacji"""
+    """Response with evaluation results"""
     evaluation_id: int
     benchmark_name: str
     domain: Optional[str]
     policy: str
     
-    # Wyniki
+    # Results
     trace_metrics: TRACeMetrics
     performance_metrics: PerformanceMetrics
     
     # Statystyki
     total_queries_processed: int
-    success_rate: float          # Odsetek udanych zapytań
+    success_rate: float          # Share of successful queries
     
-    # Porównanie z baseline (jeśli dostępne)
+    # Comparison with the baseline (if available)
     baseline_comparison: Optional[Dict[str, float]] = None
 
 class BenchmarkComparisonRequest(BaseModel):
-    """Request do porównania wyników"""
+    """Request to compare results"""
     benchmark_name: str
     domains: List[str]
     policies: List[str]
@@ -152,47 +152,47 @@ class BenchmarkComparisonRequest(BaseModel):
     date_to: Optional[str] = None
 
 class PolicyComparisonResult(BaseModel):
-    """Wynik porównania polityk"""
+    """Policy comparison result"""
     policy: str
     trace_metrics: TRACeMetrics
     performance_metrics: PerformanceMetrics
     
-    # Delty względem baseline (Text-RAG)
+    # Deltas against the baseline (Text-RAG)
     adherence_delta: Optional[float] = None      # % zmiana
     tokens_delta: Optional[float] = None         # % zmiana
     latency_delta: Optional[float] = None        # % zmiana
 
 class DomainComparisonResult(BaseModel):
-    """Wynik porównania domen"""
+    """Domain comparison result"""
     domain: str
     policies: List[PolicyComparisonResult]
     
-    # Statystyki domeny
+    # Domain statistics
     avg_query_complexity: float
-    document_coverage: float     # % dokumentów wykorzystanych
+    document_coverage: float     # % of documents used
 
 class BenchmarkSummaryReport(BaseModel):
-    """Raport podsumowujący wyniki benchmarków"""
+    """Benchmark summary report"""
     
-    # Wyniki RAGBench
+    # RAGBench results
     ragbench_results: List[DomainComparisonResult]
     
-    # Wyniki FinanceBench
+    # FinanceBench results
     financebench_results: List[PolicyComparisonResult]
     
-    # Porównanie z literaturą
+    # Comparison with the literature
     literature_comparison: Dict[str, Any]
     
     # Wnioski
     key_findings: List[str]
     recommendations: List[str]
     
-    # Metadane raportu
+    # Report metadata
     generated_at: datetime
     evaluation_period: str
     total_queries_evaluated: int
 
-# Konfiguracje dla różnych benchmarków
+# Benchmark configurations
 
 RAGBENCH_DOMAINS = {
     "finqa": {
@@ -230,6 +230,6 @@ TRACE_METRIC_THRESHOLDS = {
 
 PERFORMANCE_SLO = {
     "latency_p95_ms": 2000,      # p95 ≤ 2s
-    "token_reduction_pct": 30,    # ≥30% oszczędność vs Text-RAG
-    "min_adherence": 0.85         # ≥0.85 adherence dla Graph-RAG
+    "token_reduction_pct": 30,    # >=30% savings vs Text-RAG
+    "min_adherence": 0.85         # ≥0.85 adherence for Graph-RAG
 }

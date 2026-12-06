@@ -11,7 +11,7 @@ def get_analytics_service(db: Session = Depends(get_db)) -> AnalyticsService:
 
 @router.get("/dashboard")
 async def get_dashboard_data(service: AnalyticsService = Depends(get_analytics_service)):
-    """Pobierz dane do dashboardu"""
+    """Returns dashboard data"""
     return service.get_dashboard_data()
 
 @router.get("/metrics")
@@ -21,7 +21,7 @@ async def get_metrics(
     policy: Optional[str] = None,
     service: AnalyticsService = Depends(get_analytics_service)
 ):
-    """Pobierz metryki systemu"""
+    """Returns system metrics"""
     return service.get_metrics(start_date=start_date, end_date=end_date, policy=policy)
 
 @router.get("/metrics/quality")
@@ -31,7 +31,7 @@ async def get_quality_metrics(
     policy: Optional[str] = None,
     service: AnalyticsService = Depends(get_analytics_service)
 ):
-    """Pobierz metryki jakości odpowiedzi"""
+    """Returns answer quality metrics"""
     return service.get_quality_metrics(start_date=start_date, end_date=end_date, policy=policy)
 
 @router.get("/metrics/performance")
@@ -41,7 +41,7 @@ async def get_performance_metrics(
     policy: Optional[str] = None,
     service: AnalyticsService = Depends(get_analytics_service)
 ):
-    """Pobierz metryki wydajności"""
+    """Returns performance metrics"""
     return service.get_performance_metrics(start_date=start_date, end_date=end_date, policy=policy)
 
 @router.get("/metrics/cost")
@@ -51,7 +51,7 @@ async def get_cost_metrics(
     policy: Optional[str] = None,
     service: AnalyticsService = Depends(get_analytics_service)
 ):
-    """Pobierz metryki kosztów"""
+    """Returns cost metrics"""
     return service.get_cost_metrics(start_date=start_date, end_date=end_date, policy=policy)
 
 @router.get("/metrics/comparison")
@@ -60,5 +60,5 @@ async def compare_policies(
     end_date: Optional[str] = None,
     service: AnalyticsService = Depends(get_analytics_service)
 ):
-    """Porównaj różne polityki RAG"""
+    """Compares the RAG policies"""
     return service.compare_policies(start_date=start_date, end_date=end_date)

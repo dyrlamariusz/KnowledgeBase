@@ -9,7 +9,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from ..db.models import UserModel, UserCreate, UserLogin, UserRole
 from ..db.database import get_db
 
-# Konfiguracja bezpieczeństwa
+# Security configuration
 import os
 
 # Set JWT_SECRET_KEY in the environment (see .env.example); the fallback is for local development only.
@@ -17,28 +17,28 @@ SECRET_KEY = os.getenv("JWT_SECRET_KEY", "local-development-only-change-me")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
-# Kontekst haszowania haseł
+# Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Bearer token security
 security = HTTPBearer()
 
 class AuthService:
-    """Serwis uwierzytelniania i autoryzacji"""
+    """Authentication and authorisation service"""
     
     def __init__(self):
         self.pwd_context = pwd_context
     
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-        """Weryfikuje hasło"""
+        """Verifies a password"""
         return self.pwd_context.verify(plain_password, hashed_password)
     
     def get_password_hash(self, password: str) -> str:
-        """Hashuje hasło"""
+        """Hashes a password"""
         return self.pwd_context.hash(password)
     
     def create_access_token(self, data: dict, expires_delta: Optional[timedelta] = None) -> str:
-        """Tworzy token JWT"""
+        """Creates a JWT"""
         to_encode = data.copy()
         if expires_delta:
             expire = datetime.utcnow() + expires_delta
@@ -50,7 +50,7 @@ class AuthService:
         return encoded_jwt
     
     def verify_token(self, token: str) -> Optional[str]:
-        """Weryfikuje token JWT i zwraca username"""
+        """Verifies a JWT and returns the username"""
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
             username: str = payload.get("sub")
@@ -61,19 +61,19 @@ class AuthService:
             return None
     
     def get_user_by_username(self, db: Session, username: str) -> Optional[UserModel]:
-        """Pobiera użytkownika po nazwie użytkownika"""
+        """Returns a user by username"""
         return db.query(UserModel).filter(UserModel.username == username).first()
     
     def get_user_by_email(self, db: Session, email: str) -> Optional[UserModel]:
-        """Pobiera użytkownika po emailu"""
+        """Returns a user by email"""
         return db.query(UserModel).filter(UserModel.email == email).first()
     
     def get_user_by_id(self, db: Session, user_id: int) -> Optional[UserModel]:
-        """Pobiera użytkownika po ID"""
+        """Returns a user by ID"""
         return db.query(UserModel).filter(UserModel.id == user_id).first()
     
     def authenticate_user(self, db: Session, username: str, password: str) -> Optional[UserModel]:
-        """Uwierzytelnia użytkownika"""
+        """Authenticates a user"""
         user = self.get_user_by_username(db, username)
         if not user:
             return None
@@ -82,31 +82,31 @@ class AuthService:
         if not user.is_active:
             return None
         
-        # Aktualizuj ostatnie logowanie
+        # Update the last login time
         user.last_login = datetime.utcnow()
         db.commit()
         
         return user
     
     def create_user(self, db: Session, user_create: UserCreate) -> UserModel:
-        """Tworzy nowego użytkownika"""
-        # Sprawdź czy użytkownik już istnieje
+        """Creates a new user"""
+        # Check whether the user already exists
         if self.get_user_by_username(db, user_create.username):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Użytkownik o tej nazwie już istnieje"
+                detail="A user with this username already exists"
             )
         
         if self.get_user_by_email(db, user_create.email):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Użytkownik o tym emailu już istnieje"
+                detail="A user with this email already exists"
             )
         
-        # Hashuj hasło
+        # Hash the password
         hashed_password = self.get_password_hash(user_create.password)
         
-        # Utwórz użytkownika
+        # Create the user
         db_user = UserModel(
             username=user_create.username,
             email=user_create.email,
@@ -126,7 +126,7 @@ class AuthService:
         return db_user
     
     def update_user(self, db: Session, user_id: int, user_update: dict) -> Optional[UserModel]:
-        """Aktualizuje dane użytkownika"""
+        """Updates user data"""
         user = self.get_user_by_id(db, user_id)
         if not user:
             return None
@@ -142,7 +142,7 @@ class AuthService:
         return user
     
     def delete_user(self, db: Session, user_id: int) -> bool:
-        """Usuwa użytkownika (soft delete - ustawia is_active na False)"""
+        """Deletes a user (soft delete - sets is_active to False)"""
         user = self.get_user_by_id(db, user_id)
         if not user:
             return False
@@ -154,11 +154,11 @@ class AuthService:
         return True
     
     def get_all_users(self, db: Session, skip: int = 0, limit: int = 100):
-        """Pobiera listę wszystkich użytkowników"""
+        """Returns all users"""
         return db.query(UserModel).offset(skip).limit(limit).all()
     
     def has_permission(self, user: UserModel, required_role: UserRole) -> bool:
-        """Sprawdza czy użytkownik ma wymagane uprawnienia"""
+        """Checks whether the user has the required permissions"""
         role_hierarchy = {
             UserRole.USER: 1,
             UserRole.EDITOR: 2,

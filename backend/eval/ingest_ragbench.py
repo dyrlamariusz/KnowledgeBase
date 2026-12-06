@@ -2,15 +2,15 @@
 """
 Ingest (RAGBench-like) corpora into the local system.
 
-Wczytuje dokumenty z pliku JSONL/JSON i dodaje do bazy jako `articles`.
-Treść jest automatycznie segmentowana (ArticleService), a fragmenty
-opcjonalnie indeksowane do Qdrant (EmbeddingService, jeśli dostępny).
+Reads documents from a JSONL/JSON file and adds them to the database as `articles`.
+Content is segmented automatically (ArticleService), and fragments are
+optionally indexed into Qdrant (EmbeddingService, if available).
 
-Wejście (elastyczne):
- - JSONL (po jednym rekordzie na linię) lub pojedynczy plik JSON
- - Pola:  id (domyślnie "id"), tytuł (domyślnie "title"), treść (domyślnie "context", fallback "text")
+Input (flexible):
+ - JSONL (one record per line) or a single JSON file
+ - Fields:  id (default "id"), title (default "title"), content (default "context", fallback "text")
 
-Przykład:
+Example:
   python backend/eval/ingest_ragbench.py \
     --input data/finqa.jsonl \
     --domain finance \
@@ -26,7 +26,7 @@ import os
 import sys
 from typing import Any, Dict, Iterable, List
 
-# Upewnij się, że `backend/` jest na ścieżce modułów
+# Make sure `backend/` is on the module path
 BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 if BACKEND_ROOT not in sys.path:
     sys.path.insert(0, BACKEND_ROOT)
@@ -50,10 +50,10 @@ def _iter_json(input_path: str) -> Iterable[Dict[str, Any]]:
                 for item in data:
                     yield item
             elif isinstance(data, dict):
-                # Pojedynczy obiekt
+                # Single object
                 yield data
             else:
-                raise ValueError("Nieobsługiwany format pliku JSON")
+                raise ValueError("Unsupported JSON file format")
 
 
 def ingest(
@@ -97,15 +97,15 @@ def ingest(
             writer.writeheader()
             writer.writerows(id_map)
 
-    print(f"Przetworzono rekordów: {total}; utworzono artykułów: {created}")
+    print(f"Records processed: {total}; articles created: {created}")
     if output_map:
-        print(f"Zapisano mapowanie ID: {output_map}")
+        print(f"Saved the ID mapping: {output_map}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Ingest RAGBench-like corpora into local system")
-    ap.add_argument("--input", required=True, help="Ścieżka do pliku JSON/JSONL")
-    ap.add_argument("--domain", default="generic", help="Etykieta domeny/tag artykułu")
+    ap.add_argument("--input", required=True, help="Path to the JSON/JSONL file")
+    ap.add_argument("--domain", default="generic", help="Domain label / article tag")
     ap.add_argument("--id-field", default="id")
     ap.add_argument("--title-field", default="title")
     ap.add_argument("--text-field", default="context")

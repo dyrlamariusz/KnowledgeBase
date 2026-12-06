@@ -1,5 +1,5 @@
 """
-Alternatywny serwis grafu wiedzy używający SQL zamiast JanusGraph
+Knowledge graph service that uses SQL instead of JanusGraph
 """
 from typing import List, Dict, Any, Optional, Tuple
 from sqlalchemy.orm import Session
@@ -13,15 +13,15 @@ logger = logging.getLogger(__name__)
 
 
 class SQLGraphService:
-    """Serwis grafu wiedzy używający SQL zamiast JanusGraph"""
+    """Knowledge graph service that uses SQL instead of JanusGraph"""
     
     def __init__(self, db: Session):
         self.db = db
     
     def is_connected(self) -> bool:
-        """Sprawdza czy połączenie z bazą danych jest aktywne"""
+        """Checks whether the database connection is active"""
         try:
-            # Prosta próba zapytania do bazy
+            # Simple test query
             from sqlalchemy import text
             self.db.execute(text("SELECT 1"))
             return True
@@ -30,17 +30,17 @@ class SQLGraphService:
             return False
     
     def test_connection(self) -> bool:
-        """Alias dla is_connected dla kompatybilności"""
+        """Alias for is_connected, for compatibility"""
         return self.is_connected()
     
     def upsert_entity(self, name: str, entity_type: str, aliases: Optional[List[str]] = None) -> Optional[str]:
-        """Tworzy lub aktualizuje encję"""
+        """Creates or updates an entity"""
         try:
-            # Sprawdź czy encja już istnieje
+            # Check whether the entity already exists
             existing_entity = self.db.query(Entity).filter(Entity.name == name).first()
             
             if existing_entity:
-                # Aktualizuj istniejącą encję
+                # Update the existing entity
                 existing_entity.type = entity_type
                 if aliases:
                     existing_entity.aliases = aliases
@@ -49,7 +49,7 @@ class SQLGraphService:
                 self.db.refresh(existing_entity)
                 return str(existing_entity.id)
             else:
-                # Utwórz nową encję
+                # Create a new entity
                 new_entity = Entity(
                     name=name,
                     type=entity_type,
@@ -69,16 +69,16 @@ class SQLGraphService:
     
     def upsert_relation(self, source_id: str, target_id: str, relation_type: str,
                         weight: float = 0.8, evidence_fact_id: Optional[int] = None) -> bool:
-        """Tworzy lub aktualizuje relację z akumulacją wagi.
+        """Creates or updates a relation, accumulating weight.
 
-        Jeżeli relacja istnieje, zwiększa jej wagę o `weight` zamiast nadpisywać.
+        If the relation exists, its weight is increased by `weight` instead of overwritten.
         """
         try:
-            # Konwertuj ID na int
+            # Convert the ID to int
             source_entity_id = int(source_id)
             target_entity_id = int(target_id)
             
-            # Sprawdź czy encje istnieją
+            # Check that the entities exist
             source_entity = self.db.query(Entity).filter(Entity.id == source_entity_id).first()
             target_entity = self.db.query(Entity).filter(Entity.id == target_entity_id).first()
             
@@ -86,7 +86,7 @@ class SQLGraphService:
                 logger.error(f"Source or target entity not found: {source_entity_id}, {target_entity_id}")
                 return False
             
-            # Sprawdź czy relacja już istnieje
+            # Check whether the relation already exists
             existing_relation = self.db.query(Relation).filter(
                 and_(
                     Relation.source_entity_id == source_entity_id,
@@ -96,26 +96,26 @@ class SQLGraphService:
             ).first()
             
             if existing_relation:
-                # Akumuluj wagę (suma dowodów)
+                # Accumulate weight (sum of evidence)
                 try:
                     current = float(existing_relation.weight or 0.0)
                 except Exception:
                     current = 0.0
                 existing_relation.weight = current + float(weight)
                 existing_relation.updated_at = datetime.utcnow()
-                # Zapisz dowód, jeśli podano
+                # Store the evidence, if given
                 if evidence_fact_id is not None:
                     try:
                         fact = self.db.query(Fact).filter(Fact.id == int(evidence_fact_id)).first()
                         if fact and fact not in getattr(existing_relation, 'evidence_facts', []):
                             existing_relation.evidence_facts.append(fact)  # type: ignore[attr-defined]
                     except Exception:
-                        # Ignoruj błąd dowodu – kluczowe jest utrzymanie relacji
+                        # Ignore evidence errors - keeping the relation is what matters
                         pass
                 self.db.commit()
                 return True
             else:
-                # Utwórz nową relację
+                # Create a new relation
                 new_relation = Relation(
                     source_entity_id=source_entity_id,
                     target_entity_id=target_entity_id,
@@ -126,17 +126,17 @@ class SQLGraphService:
                 )
                 self.db.add(new_relation)
                 self.db.commit()
-                # Dopięcie dowodu, jeśli dostępny
+                # Attach the evidence, if available
                 if evidence_fact_id is not None:
                     try:
                         fact = self.db.query(Fact).filter(Fact.id == int(evidence_fact_id)).first()
                         if fact:
-                            # Odśwież instancję relacji po commicie
+                            # Refresh the relation instance after the commit
                             self.db.refresh(new_relation)
                             new_relation.evidence_facts.append(fact)  # type: ignore[attr-defined]
                             self.db.commit()
                     except Exception:
-                        # Dowód opcjonalny – nie blokuj operacji
+                        # Evidence is optional - do not block the operation
                         pass
                 return True
                 
@@ -147,15 +147,15 @@ class SQLGraphService:
     
     def find_vertices(self, label: str = None, properties: Dict[str, Any] = None, 
                      name_pattern: str = None, limit: int = 10) -> List[Dict[str, Any]]:
-        """Znajduje wierzchołki (encje) na podstawie właściwości lub wzorca nazwy"""
+        """Finds vertices (entities) by properties or a name pattern"""
         try:
             query = self.db.query(Entity)
             
-            # Filtruj na podstawie wzorca nazwy
+            # Filter by name pattern
             if name_pattern:
                 query = query.filter(Entity.name.ilike(f"%{name_pattern}%"))
             
-            # Filtruj na podstawie właściwości
+            # Filter by properties
             if properties:
                 for key, value in properties.items():
                     if key == "name":
@@ -169,7 +169,7 @@ class SQLGraphService:
             
             entities = query.all()
             
-            # Konwertuj na format podobny do JanusGraph
+            # Convert to a JanusGraph-like format
             result = []
             for entity in entities:
                 result.append({
@@ -191,7 +191,7 @@ class SQLGraphService:
             return []
     
     def create_vertex(self, label: str, properties: Dict[str, Any]) -> str:
-        """Tworzy nowy wierzchołek (encję)"""
+        """Creates a new vertex (entity)"""
         try:
             entity = Entity(
                 name=properties.get("name", ""),
@@ -211,16 +211,16 @@ class SQLGraphService:
             return None
     
     def execute_query(self, query: str) -> List[Dict[str, Any]]:
-        """Wykonuje zapytanie (symulacja Gremlin dla SQL)"""
-        # To jest uproszczona implementacja
-        # W rzeczywistości można by zaimplementować parser Gremlin -> SQL
+        """Runs a query (Gremlin stand-in for SQL)"""
+        # This is a simplified implementation
+        # A Gremlin -> SQL parser could be added here
         logger.warning(f"Query execution not fully implemented: {query}")
         return []
     
     def get_entity_neighbors(self, entity_id: int, depth: int = 1) -> Dict[str, Any]:
-        """Pobiera sąsiadów encji do określonej głębokości"""
+        """Returns an entity's neighbours up to the given depth"""
         try:
-            # Pobierz encję główną
+            # Load the root entity
             main_entity = self.db.query(Entity).filter(Entity.id == entity_id).first()
             if not main_entity:
                 return {"nodes": [], "edges": []}
@@ -235,7 +235,7 @@ class SQLGraphService:
             edges = []
             visited_entities = {entity_id}
             
-            # Pobierz relacje wychodzące
+            # Load outgoing relations
             outgoing_relations = self.db.query(Relation).filter(
                 Relation.source_entity_id == entity_id
             ).all()
@@ -259,7 +259,7 @@ class SQLGraphService:
                     "weight": relation.weight
                 })
             
-            # Pobierz relacje przychodzące
+            # Load incoming relations
             incoming_relations = self.db.query(Relation).filter(
                 Relation.target_entity_id == entity_id
             ).all()
@@ -294,13 +294,13 @@ class SQLGraphService:
     
     def get_shortest_path(self, source_id: int, target_id: int, max_depth: int = 3) -> List[Dict[str, Any]]:
         """
-        Znajdź najkrótszą ścieżkę między dwoma encjami używając BFS
+        Finds the shortest path between two entities with BFS
         """
-        # Konwertuj ID na int dla spójności
+        # Convert IDs to int for consistency
         source_id = int(source_id)
         target_id = int(target_id)
         
-        # Sprawdź czy encje istnieją
+        # Check that the entities exist
         source_entity = self.db.query(Entity).filter(Entity.id == source_id).first()
         target_entity = self.db.query(Entity).filter(Entity.id == target_id).first()
         
@@ -317,7 +317,7 @@ class SQLGraphService:
             if len(path) >= max_depth:
                 continue
             
-            # Znajdź wszystkich sąsiadów
+            # Find all neighbours
             neighbors = self.db.query(Relation).filter(
                 or_(
                     Relation.source_entity_id == current_id,
@@ -326,15 +326,15 @@ class SQLGraphService:
             ).all()
             
             for relation in neighbors:
-                 # Określ ID sąsiada
+                 # Neighbour ID
                  if relation.source_entity_id == current_id:
                      neighbor_id = relation.target_entity_id
                  else:
                      neighbor_id = relation.source_entity_id
                  
-                 # Sprawdź czy to cel
+                 # Is this the target?
                  if neighbor_id == target_id:
-                     # Znaleźliśmy cel - zbuduj ścieżkę
+                     # Found the target - build the path
                      final_path = path + [{
                          'source': current_id,
                          'target': neighbor_id,
@@ -343,7 +343,7 @@ class SQLGraphService:
                      }]
                      return final_path
                  
-                 # Dodaj do kolejki jeśli nie był odwiedzony
+                 # Queue it if not visited yet
                  if neighbor_id not in visited:
                      visited.add(neighbor_id)
                      new_path = path + [{
@@ -357,7 +357,7 @@ class SQLGraphService:
         return []
     
     def update_relation(self, relation_id: int, relation_type: str = None, weight: float = None, metadata: dict = None) -> Optional[Relation]:
-        """Aktualizuje istniejącą relację"""
+        """Updates an existing relation"""
         try:
             relation = self.db.query(Relation).filter(Relation.id == relation_id).first()
             if not relation:
@@ -380,16 +380,16 @@ class SQLGraphService:
             return None
 
     def get_graph_statistics(self) -> Dict[str, int]:
-        """Zwraca statystyki grafu"""
+        """Returns graph statistics"""
         try:
             entity_count = self.db.query(func.count(Entity.id)).scalar()
             relation_count = self.db.query(func.count(Relation.id)).scalar()
             
-            # Pobierz typy encji
+            # Load entity types
             entity_types = self.db.query(Entity.type, func.count(Entity.id)).group_by(Entity.type).all()
             entity_types_dict = {entity_type: count for entity_type, count in entity_types}
             
-            # Pobierz typy relacji
+            # Load relation types
             relation_types = self.db.query(Relation.relation_type, func.count(Relation.id)).group_by(Relation.relation_type).all()
             
             return {
@@ -409,9 +409,9 @@ class SQLGraphService:
             }
 
 
-# Globalna instancja serwisu (będzie inicjalizowana w endpointach)
+# Global service instance (initialised in the endpoints)
 sql_graph_service = None
 
 def get_sql_graph_service(db: Session) -> SQLGraphService:
-    """Factory function dla serwisu grafu"""
+    """Factory function for the graph service"""
     return SQLGraphService(db)
